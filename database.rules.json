@@ -1,0 +1,24 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "$room.length >= 20",
+        "owner": {
+          ".write": "auth != null && $room.length >= 20 && !data.exists() && newData.val() === auth.uid"
+        },
+        "open": {
+          ".write": "auth != null && root.child('rooms').child($room).child('owner').val() === auth.uid",
+          ".validate": "newData.isBoolean()"
+        },
+        "games": {
+          "$game": {
+            ".write": "auth != null && (root.child('rooms').child($room).child('owner').val() === auth.uid || root.child('rooms').child($room).child('open').val() === true)",
+            ".validate": "newData.hasChildren(['name', 'players', 'updatedAt'])"
+          }
+        }
+      }
+    }
+  }
+}
