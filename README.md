@@ -36,6 +36,12 @@ The database rules are what control access.
   sent to Firebase or GitHub.
 - Treat the link like a password: whoever has it can see names and scores.
 
+## Picking up a game and the leaderboard
+
+- Unfinished games stay saved. The home screen offers the latest one first, with any others under it.
+- The leaderboard counts wins from finished games on the score sheet, matched by player name. Deleting a
+  finished game removes its result.
+
 ## Files
 
 | File | What it does |

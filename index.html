@@ -26,6 +26,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin-top:18px}
 .band .tile{background:#fff;color:#2a1512;border-radius:16px;padding:12px;text-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:122px;font-weight:800;font-size:17px;line-height:1.15}
 .tile svg{width:74px;height:48px}.tile.any{background:var(--yel)}
+.resume{background:var(--yel);color:#2a1512;border-radius:16px;padding:14px 16px;margin-top:16px}.resume h2{margin:2px 0 4px;font-size:27px}.resume p{font-weight:700;margin:0 0 10px}.band .resume .btn{background:#2a1512;color:#fff;width:100%}.more{display:grid;gap:8px;margin-top:8px}.band .more .gm{background:#fff;color:#2a1512}.band .more .soft{color:#77564f}
+.lb li{grid-template-columns:26px minmax(0,1fr) auto}.lb .trk{display:block;height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.lb .trk i{display:block;height:100%;background:var(--red);border-radius:4px}.lb .top .trk{background:#e0b42c}.lb .top .trk i{background:#2a1512}.lb .big small{font:700 14px Nunito,system-ui,sans-serif;text-align:end}
 .games{display:grid;gap:8px}.gm{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:start;background:var(--lift);border-radius:14px;padding:12px 15px}
 .gm b{display:block;font-size:18px}.gm span{font-size:15px}
 .st{list-style:none;margin:0;padding:0}.st li{display:grid;grid-template-columns:26px 22px minmax(0,1fr) auto;gap:9px;align-items:center;border-bottom:1px solid var(--line);padding:7px 10px;min-height:50px}
@@ -105,6 +107,10 @@ function table(g){
  const ps=g.players.map(p=>({...p,t:tot(g,p.id),ph:ph(g,p.id)})),made=T[g.type]?.phase?p=>p.ph>=10?0:1:()=>0;
  ps.sort((a,b)=>made(a)-made(b)||(g.low?a.t-b.t:b.t-a.t));
  ps.forEach((p,i)=>p.r=i&&p.t===ps[i-1].t&&made(p)===made(ps[i-1])?ps[i-1].r:i+1);return ps}
+const kind=g=>g.type==="other"?"other:"+low(g.name):g.type;
+/* Leaderboard: one row per player name across finished games. */
+function standings(gs){const m=new Map();for(const g of [...gs].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)))for(const p of table(g)){const k=low(p.name),x=m.get(k)||{name:p.name,w:0,n:0};x.n++;if(p.r===1)x.w++;m.set(k,x)}
+ const a=[...m.values()].sort((x,y)=>y.w-x.w||y.w/y.n-x.w/x.n||y.n-x.n||x.name.localeCompare(y.name));a.forEach((p,i)=>p.r=i&&p.w===a[i-1].w&&p.n===a[i-1].n?a[i-1].r:i+1);return a}
 const list=a=>a.length<3?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a.at(-1);
 const winners=g=>list(table(g).filter(p=>p.r===1).map(p=>p.name));
 function lab(g,k){if(g.type==="train"&&g.max&&k<g.max)return"Double "+(g.max-1-k);
@@ -149,8 +155,17 @@ const status=()=>conn==="live"&&!SYNC.state.online?"No connection. Scores you en
 const V={
 home(){const gs=Object.entries(all()).sort((a,b)=>(b[1].updatedAt||0)-(a[1].updatedAt||0)),row=([id,g])=>`<button class="gm" data-a="open" data-x="${h(id)}"><span><b>${h(g.name)}</b>${g.rounds?(fin(g)?h(winners(g))+" won":h(winners(g))+" leading, "+g.rounds+(g.rounds===1?" round":" rounds")+" in"):g.players.length+" players, not started"}</span><span class="soft">${isShared(id)?"Live":"This phone"}</span></button>`;
  const on=gs.filter(x=>!fin(x[1])),off=gs.filter(x=>fin(x[1]));
- return`<div class="band"><div class="w"><h1>What are we playing?</h1><div class="tiles">${Object.entries(T).map(([k,t])=>`<button class="tile ${k==="other"?"any":""}" data-a="new" data-x="${k}">${art(t.art)}<span>${t.name}<small>${t.sub}</small></span></button>`).join("")}</div><button class="txt" data-a="pool" style="margin-top:12px">Player pool (${pool().length})</button></div></div>
- <div class="w">${status()?`<p class="note">${status()}</p>`:""}${on.length?`<h2>In progress</h2><div class="games">${on.map(row).join("")}</div>`:""}${off.length?`<h2>Finished</h2><div class="games">${off.map(row).join("")}</div>`:""}${gs.length?"":`<p class="soft" style="margin:22px 0">Your games will be listed here. Pick one above to start, with 2 to 12 players.</p>`}${SYNC.set&&!SYNC.isMine()?`<p style="margin:20px 0"><a class="txt" href="${h(SYNC.own)}">Open my own score sheet</a></p>`:""}<p style="height:20px"></p></div>`},
+ const top=on[0],wh=g=>new Date(g.updatedAt||g.createdAt||Date.now()).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+ return`<div class="band"><div class="w"><div class="wrap" style="gap:4px 24px;margin:-8px 0 6px"><button class="txt" data-a="board">Leaderboard</button><button class="txt" data-a="pool">Player pool (${pool().length})</button></div>
+ ${top?`<div class="resume"><b>${mayEdit(top[0])?"Pick up where you left off":"Now playing"}</b><h2>${h(top[1].name)}</h2><p>${top[1].rounds?h(winners(top[1]))+" leading, ":""}${h(lab(top[1],top[1].rounds))} is next<br>Last played ${wh(top[1])} with ${top[1].players.length} players</p><button class="btn" data-a="open" data-x="${h(top[0])}">${mayEdit(top[0])?"Continue this game":"Watch this game"}</button></div>${on.length>1?`<div class="more">${on.slice(1,4).map(row).join("")}</div>`:""}<h2 style="font-size:28px;margin:24px 0 0">Start a new game</h2>`:`<h1>What are we playing?</h1>`}<div class="tiles">${Object.entries(T).map(([k,t])=>`<button class="tile ${k==="other"?"any":""}" data-a="new" data-x="${k}">${art(t.art)}<span>${t.name}<small>${t.sub}</small></span></button>`).join("")}</div></div></div>
+ <div class="w">${status()?`<p class="note">${status()}</p>`:""}${on.length>4?`<h2>More unfinished games</h2><div class="games">${on.slice(4).map(row).join("")}</div>`:""}${off.length?`<h2>Finished</h2><div class="games">${off.map(row).join("")}</div>`:""}${gs.length?"":`<p class="soft" style="margin:22px 0">Your games will be listed here. Pick one above to start, with 2 to 12 players.</p>`}${SYNC.set&&!SYNC.isMine()?`<p style="margin:20px 0"><a class="txt" href="${h(SYNC.own)}">Open my own score sheet</a></p>`:""}<p style="height:20px"></p></div>`},
+
+board(){const done=Object.values(all()).filter(g=>g.rounds&&fin(g)),kinds=[...new Map(done.map(g=>[kind(g),g.type==="other"?g.name:T[g.type]?.name||g.name])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+ const f=kinds.some(k=>k[0]===S.f)?S.f:"",gs=done.filter(g=>!f||kind(g)===f),rows=standings(gs),full=f?gs.filter(over):[],best=full.length?full.flatMap(g=>table(g).map(p=>({n:p.name,t:p.t,low:g.low}))).sort((a,b)=>a.low?a.t-b.t:b.t-a.t)[0]:null;
+ return`<div class="band"><div class="w"><button class="txt" data-a="home">All games</button><h1>Leaderboard</h1><p style="margin:6px 0 0">${gs.length} finished ${gs.length===1?"game":"games"}${f?" of "+h(kinds.find(k=>k[0]===f)[1]):""}</p></div></div><div class="w" style="padding-top:14px">
+ ${kinds.length>1?`<div class="pool">${[["","All games"],...kinds].map(([k,nm],i)=>`<button class="chip" id="k${i}" data-a="kind" data-x="${h(k)}" aria-pressed="${k===f}">${h(nm)}</button>`).join("")}</div>`:""}
+ ${rows.length?`<ol class="st lb">${rows.map(p=>`<li class="${p.r===1&&p.w?"top":""}"><span class="big" style="font-size:19px">${p.r}</span><span class="nm">${h(p.name)}<small>Won ${p.w} of ${p.n} played, ${Math.round(100*p.w/p.n)}%</small><span class="trk"><i style="width:${Math.round(100*p.w/p.n)}%"></i></span></span><span class="big">${p.w}<small>${p.w===1?"win":"wins"}</small></span></li>`).join("")}</ol>
+ ${best?`<p class="note"><b>Best score: ${h(best.n)}, ${n(best.t)}</b><br>From games played all the way to the end.</p>`:""}<p class="soft" style="margin:14px 0 24px">Most wins ranks first, then the best win rate. A tie counts as a win for everyone who tied. Players are matched by name, so spell names the same way each time.</p>`:`<p class="note">${conn==="loading"?"Loading past games…":"No finished games yet. Wins will show up here as soon as you finish one."}</p>${status()&&conn!=="loading"?`<p class="soft">${status()}</p>`:""}`}</div>`},
 
 setup(){const D=S.D,t=T[D.type];
  return`<div class="band"><div class="w"><button class="txt" data-a="back">Cancel</button><h1>${D.edit?"Edit game":h(t.name)}</h1></div></div><div class="w">
@@ -183,7 +198,7 @@ game(){const g=G();if(!g)return`<div class="band"><div class="w"><h1>${conn==="l
  const id=S.id,ed=mayEdit(id),f=fin(g),ps=table(g),P=T[g.type]?.phase,lead=ps[0].t,nw=isShared(id)&&f?Object.entries(shared).filter(([k,x])=>k!==id&&!fin(x)&&x.createdAt>g.createdAt).sort((a,b)=>b[1].createdAt-a[1].createdAt)[0]:null;
  const gap=p=>P?(p.ph>=10?"All phases done":"On phase "+(p.ph+1)):g.rounds&&p.r>1?n(Math.abs(p.t-lead))+" behind":g.rounds?(f?"Winner":ps[1]?.r===1?"Tied for the lead":"In the lead"):"";
  return`<div class="band"><div class="w"><div class="bar"><button class="txt" data-a="home">All games</button><button class="txt" data-a="share">Share</button></div><h1>${h(g.name)}</h1><p style="margin:6px 0 0">${f?"Final score, "+g.rounds+(g.rounds===1?" round":" rounds"):h(lab(g,g.rounds))+(g.max?", round "+(g.rounds+1)+" of "+g.max:" is next")}${!f&&g.dealer?"<br>"+h(deals(g,g.rounds)):""}<br>${rules(g)}</p></div></div>
- ${f&&g.rounds?`<div class="win"><div class="w"><h2>${h(winners(g))} ${ps[1]?.r===1?"tie":"wins"}!</h2>${ed?`<div class="wrap"><button class="txt" data-a="again">Play again, same players</button><button class="txt" data-a="${g.done&&!over(g)?"reopen":"enter"}">${g.done&&!over(g)?"Keep playing":"Add a tiebreaker round"}</button></div>`:""}${nw?`<button class="txt" data-a="open" data-x="${h(nw[0])}">Now playing: ${h(nw[1].name)}</button>`:""}</div></div>`:""}
+ ${f&&g.rounds?`<div class="win"><div class="w"><h2>${h(winners(g))} ${ps[1]?.r===1?"tie":"wins"}!</h2>${ed?`<div class="wrap"><button class="txt" data-a="again">Play again, same players</button><button class="txt" data-a="${g.done&&!over(g)?"reopen":"enter"}">${g.done&&!over(g)?"Keep playing":"Add a tiebreaker round"}</button></div>`:""}<button class="txt" data-a="board">See the leaderboard</button>${nw?`<button class="txt" data-a="open" data-x="${h(nw[0])}">Now playing: ${h(nw[1].name)}</button>`:""}</div></div>`:""}
  <div class="w" style="padding-top:12px">${ed&&S.ask===id&&g.rounds&&phones(g).length?`<div class="ask"><div class="bar"><b>${f?"Final scores":h(lab(g,g.rounds-1))+" scores"} are ready to send</b><button class="txt" data-a="noask">Not now</button></div>${texter(g)}</div>`:""}<ol class="st">${ps.map(p=>`<li class="${p.r===1&&g.rounds?"top":""}"><span class="big" style="font-size:19px">${g.rounds?p.r:""}</span>${pawn(p.c)}<span class="nm">${h(p.name)}<small>${gap(p)}</small></span><span class="big">${n(p.t)}</span></li>`).join("")}</ol>
  <p class="soft" style="margin:12px 0 0">${isShared(id)?conn==="live"&&SYNC.state.online?"Live. Scores update here as they’re entered.":status():"Saved on this phone only."}</p>
  ${g.rounds?`<h2>Score sheet</h2><div class="sheet" id="sheet" tabindex="0" role="region" aria-label="Round by round scores"><table><thead><tr><th>${ed?"Tap to fix":"Round"}</th>${g.players.map(p=>`<th title="${h(p.name)}">${h(p.name)}</th>`).join("")}</tr></thead><tbody>${Array.from({length:g.rounds},(_,k)=>`<tr><td>${ed?`<button class="txt" data-a="fix" data-x="${k}">${lab(g,k)}</button>`:lab(g,k)}</td>${g.players.map(p=>{const v=R(g,k)[p.id];return`<td>${v==null?"–":n(v)}${P&&g.phases?.["r"+k]?.[p.id]?" ✓":""}</td>`}).join("")}</tr>`).join("")}</tbody><tfoot><tr><td>Total</td>${g.players.map(p=>`<td>${n(tot(g,p.id))}</td>`).join("")}</tr></tfoot></table></div>`:`<p class="note">${T[g.type]?.tip||""}</p>`}
@@ -237,7 +252,7 @@ const opened=(k,fix)=>{const g=G();S.E={k,fix,take:!fix&&!!T[g.type]?.take,win:n
 const twice=k=>{if(sure===k){sure="";return true}sure=k;draw();setTimeout(()=>{if(sure===k){sure="";if(S.v==="setup"||S.v==="entry"||S.v==="pool")draw()}},4000);return false};
 async function copy(t){const o=$("out");if(o)o.value=t;try{await navigator.clipboard.writeText(t);toast("Copied. Paste it into a text message.")}catch{o?.focus();o?.select();toast(o?"Press and hold the text below to copy it.":"Copying was blocked. Open Share to copy the text by hand.")}}
 const A={
- home(){go("home",null)},game(){go("game")},open(x){go("game",x)},share(){go("share")},
+ home(){go("home",null)},board(){S.f="";go("board",null)},kind(x){S.f=x;draw()},game(){go("game")},open(x){go("game",x)},share(){go("share")},
  back(){const e=S.D.edit;S.D=null;e?go("game",e):go("home",null)},
  new(x){const t=T[x];S.np="";S.D={type:x,name:x==="other"?"Game night":t.name,low:t.low,target:t.target,max:t.rounds,shared:true,dealer:ls.get("gn-dealer",false),players:ls.get("gn-last",[]).filter(Boolean).slice(0,MAX).map((m,i)=>mk(m,i,pool().find(p=>low(p.name)===low(m))?.id))};go("setup",null)},
  tog(x){const P=S.D.players,p=pool().find(q=>q.id===x),i=inGame(p);if(i>=0)P.splice(i,1);else if(P.length>=MAX)return toast("That’s the limit of 12 players.");else P.push(mk(p.name,freeC(),x));draw()},
@@ -295,8 +310,6 @@ addEventListener("keydown",e=>{
 addEventListener("hashchange",()=>{const x=location.hash.slice(1);if(S.v==="entry"||S.v==="setup"||S.v==="pool")return;if(x&&x!==S.id)go("game",x)});
 
 /* ---------- start ---------- */
-function land(){/* an invite opens its game; the plain link opens the newest game still going */
- if(!first)return;const cur=Object.entries(shared).filter(x=>!fin(x[1])).sort((a,b)=>b[1].updatedAt-a[1].updatedAt)[0];if(cur&&S.v==="home")go("game",cur[0]);first=false}
 function boot(hot){
  const d=hot?.S?hot:ls.get("gn-draft",null),x=location.hash.slice(1);
  if(d?.S&&(hot?.S||Date.now()-d.at<36e5*6)&&(!x||x===d.S.id||hot?.S)){S=d.S;first=false;
@@ -308,12 +321,12 @@ async function live(){
  const slow=setTimeout(()=>{if(conn==="loading"){conn=db?"slow":"none";if(S.v!=="setup"&&S.v!=="entry"&&S.v!=="pool")draw()}},10000);
  try{db=await SYNC.db()}catch{db=null}
  if(!db){clearTimeout(slow);conn="none";if(S.v!=="setup"&&S.v!=="entry"&&S.v!=="pool")draw();return}
- const sync=()=>{canWrite=SYNC.canWrite();if(S.v==="home"||S.v==="game"||S.v==="share")draw()};addEventListener("sync-state",sync);sync();
+ const sync=()=>{canWrite=SYNC.canWrite();if(S.v==="home"||S.v==="game"||S.v==="share"||S.v==="board")draw()};addEventListener("sync-state",sync);sync();
  db.collection("games").onSnapshot(s=>{
   shared={};for(const d of s.docs){const g=d.data();if(Array.isArray(g?.players)&&g.players.length)shared[d.id]=g}
-  if(!s.metadata.fromCache){clearTimeout(slow);conn="live";stop?.();land()}
-  if(S.v==="home"||S.v==="game"||!app.querySelector("[data-a]")||(S.v==="entry"&&!$("rows"))||(S.v==="setup"&&!$("gname")))draw()
- },()=>{clearTimeout(slow);conn="lost";if(S.v==="home"||S.v==="game")draw()})}
+  if(!s.metadata.fromCache){clearTimeout(slow);conn="live";stop?.()}
+  if(S.v==="home"||S.v==="game"||S.v==="board"||!app.querySelector("[data-a]")||(S.v==="entry"&&!$("rows"))||(S.v==="setup"&&!$("gname")))draw()
+ },()=>{clearTimeout(slow);conn="lost";if(S.v==="home"||S.v==="game"||S.v==="board")draw()})}
 boot();
 }
 </script>
