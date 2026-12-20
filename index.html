@@ -165,7 +165,9 @@ const phones=g=>g.players.map(p=>({name:p.name,phone:digits(person(p)?.phone)}))
 const message=g=>text(g)+(isShared(S.id)?`\nLive scorecard: ${LINK}#${S.id}`:"");
 const sms=g=>{const a=phones(g).map(x=>x.phone).join(","),b=encodeURIComponent(message(g));return/iPhone|iPad|Macintosh/.test(navigator.userAgent)?`sms:/open?addresses=${a}&body=${b}`:`sms:${a}?body=${b}`};
 const texter=g=>{const a=phones(g);return`<a class="btn" href="${h(sms(g))}" data-a="texted">Text scores to ${a.length===1?h(a[0].name):a.length+" players"}</a><div class="wrap" style="gap:4px 20px"><button class="txt" data-a="copym">Copy message</button><button class="txt" data-a="copyn">Copy numbers</button></div>`};
-const deals=(g,k)=>g.dealer?g.players[k%g.players.length].name+" deals":"";
+/* Players are listed in playing order. The last one deals round 1 so the first one starts; both then move on one seat. */
+const turn=(ps,k,type)=>{const n=ps.length,nm=i=>ps[i%n].name.trim()||"Player "+(i%n+1);return nm(k+n-1)+" shuffles and deals"+(type==="hearts"?"":", "+nm(k)+" goes first")};
+const deals=(g,k)=>g.dealer?turn(g.players,k,g.type):"";
 
 /* ---------- views ---------- */
 const status=()=>conn==="live"&&!SYNC.state.online?"No connection. Scores you enter will be sent when you’re back online. Keep this page open until then.":({loading:"Looking for a live game…",live:"",slow:"Can’t reach the live scores right now. Still trying.",none:SYNC.set?"Couldn’t connect to live scores. You can still keep score on this phone.":"Live sharing isn’t set up yet, so games are saved on this phone only. The README has the steps.",lost:"The live connection closed. Reload the page to see the latest scores."})[conn];
@@ -198,7 +200,7 @@ setup(){const D=S.D,t=T[D.type];
  <div class="pool">${pool().map(x=>{const on=inGame(x)>=0;return`<button class="chip" id="x-${h(x.id)}" data-a="tog" data-x="${h(x.id)}" aria-pressed="${on}">${on?"✓":"+"} ${h(x.name)}</button>`}).join("")}</div>
  <div class="addr"><input class="in" id="newp" data-q="np" value="${h(S.np)}" maxlength="18" placeholder="New player name" aria-label="New player name" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button class="btn" data-a="add">Add</button></div>
  <h2>Playing (${D.players.length} of ${MAX})</h2>
- <label class="ck"><input type="checkbox" id="dl" data-c="dealer" ${D.dealer?"checked":""}>Track rotating dealer</label>
+ <label class="ck"><input type="checkbox" id="dl" data-c="dealer" ${D.dealer?"checked":""}>Track rotating dealer</label>${D.players.length>1?`<p class="soft">List players in the order you take turns. Round 1: ${h(turn(D.players,0,D.type))}.</p>`:""}
  ${D.players.map((p,i)=>`<div class="pl four">${pawn(p.c)}<input class="in" id="p-${p.id}" data-p="${i}" value="${h(p.name)}" maxlength="18" aria-label="Seat ${i+1} name" autocomplete="off"><button data-a="up" data-x="${i}" aria-label="Move ${h(p.name)} up" ${i?"":"disabled style=opacity:.3"}>↑</button><button data-a="up" data-x="${i+1}" aria-label="Move ${h(p.name)} down" ${i<D.players.length-1?"":"disabled style=opacity:.3"}>↓</button><button data-a="rm" data-x="${i}" aria-label="Remove ${h(p.name)}">×</button></div>`).join("")||`<p class="soft">Nobody yet. Choose at least 2 players above.</p>`}
  <h2>Rules</h2><label class="f" for="gname">Game name</label><input class="in" id="gname" data-f="name" maxlength="40" value="${h(D.name)}">
  <span class="f">Who wins</span><div class="seg"><button class="chip" id="lo" data-a="low" data-x="1" aria-pressed="${D.low}">Lowest score</button><button class="chip" id="hi" data-a="low" data-x="" aria-pressed="${!D.low}">Highest score</button></div>
