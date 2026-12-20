@@ -46,6 +46,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .st li.top{background:var(--yel);color:#2a1512;border-radius:14px;border:0;margin-bottom:2px}
 .st .nm{font-weight:800;font-size:18px;overflow-wrap:anywhere;line-height:1.15}.st small{display:block;font-size:14px;font-weight:700}.st .big{font-size:27px}
 .pawn{width:22px;height:28px;display:block}
+.pips{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:5px;max-width:230px}.pips i{height:8px;border-radius:3px;background:var(--line)}.pips .y{background:var(--red)}.top .pips i{background:#e0b42c}.top .pips .y{background:#2a1512}td small{display:block;font-size:13px;color:var(--soft);line-height:1.1}
 .win{background:var(--yel);color:#2a1512;padding-block:18px}.win h2{margin:0 0 4px;font-size:30px}.win .txt{color:#2a1512}
 .sheet{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px}
 table{border-collapse:collapse;width:100%;font-size:16px}th,td{padding:5px 9px;text-align:end;border-bottom:1px solid var(--line);height:44px;white-space:nowrap}
@@ -64,7 +65,7 @@ tr>:first-child{text-align:start;position:sticky;left:0;background:var(--bg);z-i
 #rows{flex:1;overflow-y:auto;padding-block:8px;width:100%}.er{display:flex;gap:8px;align-items:stretch;margin-bottom:6px}
 .sc{flex:1;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:start;background:var(--lift);border-radius:12px;padding:6px 13px;border:3px solid transparent;min-height:50px}
 .sc.on{border-color:var(--hot);background:var(--bg)}.sc b{font-size:17px;overflow-wrap:anywhere;line-height:1.15}.sc .v{text-align:end}.sc .big{font-size:23px;display:block}.sc small{font-size:14px;color:var(--soft);overflow-wrap:anywhere;display:block;max-width:150px}
-.tg{flex:none;width:82px;border-radius:12px;background:var(--lift);font-weight:800;font-size:14px;line-height:1.15;padding:4px}.tg[aria-pressed=true]{background:var(--yel);color:#2a1512}
+.tg{flex:none;width:82px;border-radius:12px;background:var(--lift);font-weight:800;font-size:14px;line-height:1.15;padding:4px}.tg.sm{width:66px}.tg[aria-pressed=true]{background:var(--yel);color:#2a1512}
 .pad{flex:none;border-top:1px solid var(--line);padding-block:8px calc(10px + env(safe-area-inset-bottom,0px));width:100%}.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.keys button{background:var(--lift);border-radius:12px;min-height:46px;font-size:22px;font-weight:800;padding:0}.keys .nx{grid-column:span 2;background:var(--ink);color:var(--bg);font-size:18px}.keys .wd{font-size:16px}
 #toast{position:fixed;left:16px;right:16px;bottom:88px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;z-index:9;min-height:52px}#toast[hidden]{display:none}
 </style>
@@ -90,7 +91,7 @@ const T={
  uno:{name:"Uno",sub:"First to 500",art:"cards",low:false,target:500,rounds:0,take:{base:0,per:1,unit:"points left in hand"},tip:"Number cards at face value, action cards 20, wilds 50. Whoever goes out scores what everyone else is holding."},
  skipbo:{name:"Skip-Bo",sub:"First to 500",art:"cards",low:false,target:500,rounds:0,take:{base:25,per:5,unit:"stockpile cards left"},tip:"The winner gets 25, plus 5 for every card left in the other players’ stockpiles."},
  skyjo:{name:"Skyjo",sub:"Lowest wins, negatives and doubling",art:"grid",low:true,target:100,rounds:0,out:true,tip:"Ends when someone reaches 100. Mark who finished the round and their score doubles if it isn’t the lowest."},
- phase10:{name:"Phase 10",sub:"Lowest wins, tracks phases",art:"cards",low:true,target:0,rounds:0,phase:true,tip:"Mark who made their phase each round. The first to complete phase 10 wins; the lowest score breaks a tie."},
+ phase10:{name:"Phase 10",sub:"First to finish phase 10",art:"cards",low:true,target:0,rounds:0,phase:true,tip:"Each round, tap who went out (they score 0) and who made their phase. The first to complete phase 10 wins. If several do it in the same round, the lowest score wins."},
  crowns:{name:"Five Crowns",sub:"Lowest wins, 11 rounds",art:"cards",low:true,target:0,rounds:11,tip:"Eleven rounds, from 3 cards up to 13. Lowest total wins."},
  farkle:{name:"Farkle",sub:"First to 10,000",art:"dice",low:false,target:10000,rounds:0,tip:"First past 10,000, then everyone else gets one last turn."},
  rummikub:{name:"Rummikub",sub:"Highest wins",art:"grid",low:false,target:0,rounds:0,take:{base:0,per:1,neg:true,unit:"points left on rack"},tip:"Losers score minus what’s on their rack; the winner scores the total. End the game whenever you like."},
@@ -116,10 +117,13 @@ const tot=(g,p)=>{let t=0;for(let k=0;k<g.rounds;k++)t+=R(g,k)[p]||0;return t};
 const ph=(g,p)=>{let c=0;for(let k=0;k<g.rounds;k++)c+=g.phases?.["r"+k]?.[p]?1:0;return c};
 const over=g=>g.rounds>0&&(!!(g.target&&g.players.some(p=>tot(g,p.id)>=g.target))||!!(g.max&&g.rounds>=g.max)||!!(T[g.type]?.phase&&g.players.some(p=>ph(g,p.id)>=10)));
 const fin=g=>!!g.done||over(g);
+const before=(g,p,k)=>{let c=0;for(let i=0;i<k;i++)c+=g.phases?.["r"+i]?.[p]?1:0;return c};
+/* The round in which a player completed phase 10, so only the first round it happens in can win. */
+const doneAt=(g,p)=>{for(let k=0;k<g.rounds;k++)if(before(g,p,k+1)>=10)return k;return 1e6};
 function table(g){
- const ps=g.players.map(p=>({...p,t:tot(g,p.id),ph:ph(g,p.id)})),made=T[g.type]?.phase?p=>p.ph>=10?0:1:()=>0;
- ps.sort((a,b)=>made(a)-made(b)||(g.low?a.t-b.t:b.t-a.t));
- ps.forEach((p,i)=>p.r=i&&p.t===ps[i-1].t&&made(p)===made(ps[i-1])?ps[i-1].r:i+1);return ps}
+ const P=T[g.type]?.phase,ps=g.players.map(p=>({...p,t:tot(g,p.id),ph:Math.min(10,ph(g,p.id)),d:P?doneAt(g,p.id):0}));
+ const cmp=(a,b)=>(P?a.d-b.d||b.ph-a.ph:0)||(g.low?a.t-b.t:b.t-a.t);ps.sort(cmp);
+ ps.forEach((p,i)=>p.r=i&&!cmp(p,ps[i-1])?ps[i-1].r:i+1);return ps}
 const kind=g=>g.type==="other"?"other:"+low(g.name):g.type;
 /* Leaderboard: one row per player name across finished games. */
 function standings(gs){const m=new Map();for(const g of [...gs].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)))for(const p of table(g)){const k=low(p.name),x=m.get(k)||{name:p.name,w:0,n:0};x.n++;if(p.r===1)x.w++;m.set(k,x)}
@@ -128,7 +132,7 @@ const list=a=>a.length<3?a.join(" and "):a.slice(0,-1).join(", ")+" and "+a.at(-
 const winners=g=>list(table(g).filter(p=>p.r===1).map(p=>p.name));
 function lab(g,k){if(g.type==="train"&&g.max&&k<g.max)return"Double "+(g.max-1-k);
  if(g.type==="crowns"&&k<11)return["3s","4s","5s","6s","7s","8s","9s","10s","Jacks","Queens","Kings"][k]+" wild";return"Round "+(k+1)}
-const rules=g=>[g.low?"Low score wins":"High score wins",g.target?(g.low?"ends at ":"first to ")+n(g.target):"",g.max?g.max+" rounds":""].filter(Boolean).join(", ");
+const rules=g=>[T[g.type]?.phase?"First to finish phase 10 wins, then lowest score":g.low?"Low score wins":"High score wins",g.target?(g.low?"ends at ":"first to ")+n(g.target):"",g.max?g.max+" rounds":""].filter(Boolean).join(", ");
 
 /* ---------- saving ---------- */
 const merge=(a,b)=>{for(const k in b)a[k]=b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])?merge(a[k]&&typeof a[k]==="object"?a[k]:{},b[k]):b[k];return a};
@@ -179,7 +183,7 @@ rules(){const k=S.rk,R=RULES[k];if(!R)return`<div class="band"><div class="w"><b
  <p class="soft" style="margin:28px 0 24px;font-size:15px">A plain-language summary, not the official rulebook. Editions and house rules differ, so if your box says something else, go with the box. Game names belong to their owners, who aren’t connected with this app.</p></div>`},
 
 board(){const done=Object.values(all()).filter(g=>g.rounds&&fin(g)),kinds=[...new Map(done.map(g=>[kind(g),g.type==="other"?g.name:T[g.type]?.name||g.name])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
- const f=kinds.some(k=>k[0]===S.f)?S.f:"",gs=done.filter(g=>!f||kind(g)===f),rows=standings(gs),full=f?gs.filter(over):[],best=full.length?full.flatMap(g=>table(g).map(p=>({n:p.name,t:p.t,low:g.low}))).sort((a,b)=>a.low?a.t-b.t:b.t-a.t)[0]:null;
+ const f=kinds.some(k=>k[0]===S.f)?S.f:"",gs=done.filter(g=>!f||kind(g)===f),rows=standings(gs),full=f?gs.filter(over):[],best=full.length?full.flatMap(g=>table(g).filter(p=>p.r===1).map(p=>({n:p.name,t:p.t,low:g.low}))).sort((a,b)=>a.low?a.t-b.t:b.t-a.t)[0]:null;
  return`<div class="band"><div class="w"><button class="txt" data-a="home">All games</button><h1>Leaderboard</h1><p style="margin:6px 0 0">${gs.length} finished ${gs.length===1?"game":"games"}${f?" of "+h(kinds.find(k=>k[0]===f)[1]):""}</p></div></div><div class="w" style="padding-top:14px">
  ${kinds.length>1?`<div class="pool">${[["","All games"],...kinds].map(([k,nm],i)=>`<button class="chip" id="k${i}" data-a="kind" data-x="${h(k)}" aria-pressed="${k===f}">${h(nm)}</button>`).join("")}</div>`:""}
  ${rows.length?`<ol class="st lb">${rows.map(p=>`<li class="${p.r===1&&p.w?"top":""}"><span class="big" style="font-size:19px">${p.r}</span><span class="nm">${h(p.name)}<small>Won ${p.w} of ${p.n} played, ${Math.round(100*p.w/p.n)}%</small><span class="trk"><i style="width:${Math.round(100*p.w/p.n)}%"></i></span></span><span class="big">${p.w}<small>${p.w===1?"win":"wins"}</small></span></li>`).join("")}</ol>
@@ -214,19 +218,19 @@ pool(){const a=pool(),F=S.F||(S.F={});return`<div class="band"><div class="w"><b
 
 game(){const g=G();if(!g)return`<div class="band"><div class="w"><h1>${conn==="loading"?"Opening the game…":"Game not found"}</h1></div></div><div class="w"><p class="note">${status()||"It may have been deleted."}</p><button class="btn" data-a="home">All games</button></div>`;
  const id=S.id,ed=mayEdit(id),f=fin(g),ps=table(g),P=T[g.type]?.phase,lead=ps[0].t,nw=isShared(id)&&f?Object.entries(shared).filter(([k,x])=>k!==id&&!fin(x)&&x.createdAt>g.createdAt).sort((a,b)=>b[1].createdAt-a[1].createdAt)[0]:null;
- const gap=p=>P?(p.ph>=10?"All phases done":"On phase "+(p.ph+1)):g.rounds&&p.r>1?n(Math.abs(p.t-lead))+" behind":g.rounds?(f?"Winner":ps[1]?.r===1?"Tied for the lead":"In the lead"):"";
+ const gap=p=>P?(p.ph>=10?(f&&p.r===1?"Winner, all 10 phases done":"All 10 phases done"):"On phase "+(p.ph+1)):g.rounds&&p.r>1?n(Math.abs(p.t-lead))+" behind":g.rounds?(f?"Winner":ps[1]?.r===1?"Tied for the lead":"In the lead"):"";
  return`<div class="band"><div class="w"><div class="bar"><button class="txt" data-a="home">All games</button><button class="txt" data-a="share">Share</button></div><h1>${h(g.name)}</h1><p style="margin:6px 0 0">${f?"Final score, "+g.rounds+(g.rounds===1?" round":" rounds"):h(lab(g,g.rounds))+(g.max?", round "+(g.rounds+1)+" of "+g.max:" is next")}${!f&&g.dealer?"<br>"+h(deals(g,g.rounds)):""}<br>${rules(g)}</p></div></div>
  ${f&&g.rounds?`<div class="win"><div class="w"><h2>${h(winners(g))} ${ps[1]?.r===1?"tie":"wins"}!</h2>${ed?`<div class="wrap"><button class="txt" data-a="again">Play again, same players</button><button class="txt" data-a="${g.done&&!over(g)?"reopen":"enter"}">${g.done&&!over(g)?"Keep playing":"Add a tiebreaker round"}</button></div>`:""}<button class="txt" data-a="board">See the leaderboard</button>${nw?`<button class="txt" data-a="open" data-x="${h(nw[0])}">Now playing: ${h(nw[1].name)}</button>`:""}</div></div>`:""}
- <div class="w" style="padding-top:12px">${ed&&S.ask===id&&g.rounds&&phones(g).length?`<div class="ask"><div class="bar"><b>${f?"Final scores":h(lab(g,g.rounds-1))+" scores"} are ready to send</b><button class="txt" data-a="noask">Not now</button></div>${texter(g)}</div>`:""}<ol class="st">${ps.map(p=>`<li class="${p.r===1&&g.rounds?"top":""}"><span class="big" style="font-size:19px">${g.rounds?p.r:""}</span>${pawn(p.c)}<span class="nm">${h(p.name)}<small>${gap(p)}</small></span><span class="big">${n(p.t)}</span></li>`).join("")}</ol>
+ <div class="w" style="padding-top:12px">${ed&&S.ask===id&&g.rounds&&phones(g).length?`<div class="ask"><div class="bar"><b>${f?"Final scores":h(lab(g,g.rounds-1))+" scores"} are ready to send</b><button class="txt" data-a="noask">Not now</button></div>${texter(g)}</div>`:""}<ol class="st">${ps.map(p=>`<li class="${p.r===1&&g.rounds?"top":""}"><span class="big" style="font-size:19px">${g.rounds?p.r:""}</span>${pawn(p.c)}<span class="nm">${h(p.name)}<small>${gap(p)}</small>${P?`<span class="pips" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i class="${i<p.ph?"y":""}"></i>`).join("")}</span>`:""}</span><span class="big">${n(p.t)}</span></li>`).join("")}</ol>
  <p class="soft" style="margin:12px 0 0">${isShared(id)?conn==="live"&&SYNC.state.online?"Live. Scores update here as they’re entered.":status():"Saved on this phone only."}</p>
- ${g.rounds?`<h2>Score sheet</h2><div class="sheet" id="sheet" tabindex="0" role="region" aria-label="Round by round scores"><table><thead><tr><th>${ed?"Tap to fix":"Round"}</th>${g.players.map(p=>`<th title="${h(p.name)}">${h(p.name)}</th>`).join("")}</tr></thead><tbody>${Array.from({length:g.rounds},(_,k)=>`<tr><td>${ed?`<button class="txt" data-a="fix" data-x="${k}">${lab(g,k)}</button>`:lab(g,k)}</td>${g.players.map(p=>{const v=R(g,k)[p.id];return`<td>${v==null?"–":n(v)}${P&&g.phases?.["r"+k]?.[p.id]?" ✓":""}</td>`}).join("")}</tr>`).join("")}</tbody><tfoot><tr><td>Total</td>${g.players.map(p=>`<td>${n(tot(g,p.id))}</td>`).join("")}</tr></tfoot></table></div>`:`<p class="note">${T[g.type]?.tip||""}</p>`}
+ ${g.rounds?`<h2>Score sheet</h2><div class="sheet" id="sheet" tabindex="0" role="region" aria-label="Round by round scores"><table><thead><tr><th>${ed?"Tap to fix":"Round"}</th>${g.players.map(p=>`<th title="${h(p.name)}">${h(p.name)}</th>`).join("")}</tr></thead><tbody>${Array.from({length:g.rounds},(_,k)=>`<tr><td>${ed?`<button class="txt" data-a="fix" data-x="${k}">${lab(g,k)}</button>`:lab(g,k)}</td>${g.players.map(p=>{const v=R(g,k)[p.id];return`<td>${v==null?"–":n(v)}${P&&v!=null&&before(g,p.id,k)<10?`<small>Ph ${before(g,p.id,k)+1}${g.phases?.["r"+k]?.[p.id]?" ✓":""}</small>`:""}</td>`}).join("")}</tr>`).join("")}</tbody><tfoot><tr><td>Total</td>${g.players.map(p=>`<td>${n(tot(g,p.id))}</td>`).join("")}</tr></tfoot></table></div>`:`<p class="note">${T[g.type]?.tip||""}</p>`}
  ${ed?`<div class="wrap" style="margin:16px 0 22px;gap:22px">${RULES[g.type]?`<button class="txt" data-a="rule" data-x="${g.type}">How to play</button>`:""}<button class="txt" data-a="edit">Edit players or rules</button>${!f&&g.rounds?`<button class="txt" data-a="end">End game now</button>`:""}</div>`:RULES[g.type]?`<p style="margin:12px 0 22px"><button class="txt" data-a="rule" data-x="${g.type}">How to play</button></p>`:`<p style="height:16px"></p>`}</div>
  ${ed&&!f?`<div class="foot"><div class="w"><button class="btn full" data-a="enter">Enter scores: ${h(lab(g,g.rounds))}</button></div></div>`:""}`},
 
 entry(){const g=G(),E=S.E,t=T[g.type]||{},take=E.take&&t.take,fs=final(g,E),cnt=g.players.filter(p=>E.vals[p.id]).length;
- const tg=p=>take?`<button class="tg" id="t-${p.id}" data-a="win" data-x="${p.id}" aria-pressed="${E.win===p.id}">${E.win===p.id?"Went out":"Went out?"}</button>`:t.out&&!E.fix?`<button class="tg" id="t-${p.id}" data-a="out" data-x="${p.id}" aria-pressed="${E.out===p.id}">${E.out===p.id?"Finished":"Finished?"}</button>`:t.phase?`<button class="tg" id="t-${p.id}" data-a="ph" data-x="${p.id}" aria-pressed="${!!E.ph[p.id]}">${E.ph[p.id]?"Made phase":"Phase?"}</button>`:"";
+ const tg=p=>take?`<button class="tg" id="t-${p.id}" data-a="win" data-x="${p.id}" aria-pressed="${E.win===p.id}">${E.win===p.id?"Went out":"Went out?"}</button>`:t.out&&!E.fix?`<button class="tg" id="t-${p.id}" data-a="out" data-x="${p.id}" aria-pressed="${E.out===p.id}">${E.out===p.id?"Finished":"Finished?"}</button>`:t.phase?`<button class="tg sm" id="o-${p.id}" data-a="pout" data-x="${p.id}" aria-pressed="${E.out===p.id}" aria-label="${h(p.name)} went out">Went out${E.out===p.id?" ✓":""}</button>${before(g,p.id,E.k)>=10?`<span class="tg sm" style="display:grid;place-items:center">All done</span>`:`<button class="tg sm" id="t-${p.id}" data-a="ph" data-x="${p.id}" aria-pressed="${!!E.ph[p.id]}" aria-label="${h(p.name)} made phase ${before(g,p.id,E.k)+1}">Phase ${before(g,p.id,E.k)+1}${E.ph[p.id]?" ✓":""}</button>`}`:"";
  const ok=take?E.win&&g.players.every(p=>p.id===E.win||E.vals[p.id]):cnt>0||Object.values(E.ph).some(Boolean);
- return`<div class="band"><div class="w"><div class="bar"><button class="txt" data-a="cancel">Cancel</button>${t.take&&!E.fix?`<button class="txt" data-a="mode">${E.take?"Type final scores":"Work it out for us"}</button>`:E.fix&&E.k===g.rounds-1?`<button class="txt" data-a="delr">${sure==="delr"?"Tap again to delete":"Delete round"}</button>`:""}</div><h1>${E.fix?"Fix ":""}${h(lab(g,E.k))}</h1><div>${take?(E.win?"Enter everyone else’s "+t.take.unit:"First tap who went out"):t.out&&!E.fix?"Tap “Finished?” for whoever ended the round":"Use + to add up cards as you count"}</div></div></div>
+ return`<div class="band"><div class="w"><div class="bar"><button class="txt" data-a="cancel">Cancel</button>${t.take&&!E.fix?`<button class="txt" data-a="mode">${E.take?"Type final scores":"Work it out for us"}</button>`:E.fix&&E.k===g.rounds-1?`<button class="txt" data-a="delr">${sure==="delr"?"Tap again to delete":"Delete round"}</button>`:""}</div><h1>${E.fix?"Fix ":""}${h(lab(g,E.k))}</h1><div>${take?(E.win?"Enter everyone else’s "+t.take.unit:"First tap who went out"):t.out&&!E.fix?"Tap “Finished?” for whoever ended the round":t.phase?(E.out?"Now mark who else made their phase, and add up leftover cards":"First tap who went out. They score 0"):"Use + to add up cards as you count"}</div></div></div>
  <div id="rows"><div class="w">${g.players.map(p=>{const w=take&&E.win===p.id,v=E.vals[p.id]||"",s=fs[p.id],ex=w?"":!take&&v&&s!==sum(v)?n(sum(v))+" doubled":v.includes("+")?v.replace(/\+/g," + "):"";return`<div class="er"><button class="sc ${E.cur===p.id?"on":""}" id="c-${p.id}" data-a="cur" data-x="${p.id}" aria-label="${h(p.name)}, ${v?sum(v):"no score"}">${pawn(p.c)}<b>${h(p.name)}</b><span class="v"><span class="big">${w?"+"+n(s):v?n(take?sum(v):s):"–"}</span>${ex?`<small>${h(ex)}</small>`:""}</span></button>${tg(p)}</div>`}).join("")}</div></div>
  <div class="pad"><div class="w"><div class="keys">${[..."789⌫456+123±"].map(k=>`<button id="k-${k}" data-a="key" data-x="${k}" aria-label="${({"⌫":"Delete digit","+":"Plus","±":"Change sign"})[k]||k}">${k}</button>`).join("")}<button class="wd" id="k-c" data-a="key" data-x="C">Clear</button><button id="k-0" data-a="key" data-x="0">0</button><button class="nx" id="k-n" data-a="key" data-x="N">Next player</button></div><button class="btn full" id="save" data-a="save" ${ok&&!busy?"":"disabled"}>${busy?"Saving…":take||cnt===g.players.length?"Save round":`Save round (${cnt} of ${g.players.length} entered)`}</button></div></div>`},
 
@@ -237,7 +241,7 @@ share(){const g=G(),sh=isShared(S.id);return`<div class="band"><div class="w"><b
  <h2>Copy the scores</h2><p>This is a plain-text copy of the standings at this moment.</p><button class="btn alt full" data-a="copys">Copy current scores</button>
  <p><label class="f" for="out">What gets copied</label><textarea class="in" id="out" readonly style="height:190px;padding:12px;font:inherit">${h(sh?invite(g):text(g))}</textarea></p></div>`}};
 const invite=g=>`Follow our ${g.name} game live: ${LINK}#${S.id}`;
-const text=g=>`${g.name}${fin(g)?", final":g.rounds?", after "+lab(g,g.rounds-1):""}\n`+table(g).map(p=>`${p.r}. ${p.name}: ${n(p.t)}`+(T[g.type]?.phase?` (${p.ph} phases done)`:"")).join("\n")+`\n${rules(g)}`;
+const text=g=>`${g.name}${fin(g)?", final":g.rounds?", after "+lab(g,g.rounds-1):""}\n`+table(g).map(p=>`${p.r}. ${p.name}: ${n(p.t)}`+(T[g.type]?.phase?(p.ph>=10?" (all 10 phases done)":` (on phase ${p.ph+1})`):"")).join("\n")+`\n${rules(g)}`;
 
 /* ---------- scoring ---------- */
 const sum=v=>String(v||"").split("+").reduce((a,x)=>a+(parseInt(x,10)||0),0);
@@ -246,7 +250,7 @@ function final(g,E){const t=T[g.type]||{},o={};
  if(E.take&&t.take){let s=0;for(const p of g.players)if(p.id!==E.win){const v=o[p.id]||0;s+=v;o[p.id]=t.take.neg?-v:0}if(E.win)o[E.win]=t.take.base+t.take.per*s}
  else if(t.out&&E.out&&!E.fix){const v=o[E.out];if(v>0&&g.players.some(p=>p.id!==E.out&&o[p.id]!=null&&o[p.id]<=v))o[E.out]=v*2}
  return o}
-function key(k){const g=G(),E=S.E,ids=g.players.map(p=>p.id).filter(i=>!(E.take&&i===E.win));let v=E.vals[E.cur]||"",a=v.split("+"),l=a.at(-1);
+function key(k){const g=G(),E=S.E,ids=g.players.map(p=>p.id).filter(i=>!(E.take&&i===E.win)&&!(T[g.type]?.phase&&i===E.out));if(!ids.includes(E.cur))return;let v=E.vals[E.cur]||"",a=v.split("+"),l=a.at(-1);
  if(k==="N"){const i=ids.indexOf(E.cur);E.cur=ids[(i+1)%ids.length]}
  else if(k==="C")v="";else if(k==="⌫")v=v.slice(0,-1);
  else if(k==="+"){if(/\d$/.test(v)&&v.length<40)v+="+"}
@@ -302,9 +306,10 @@ const A={
   busy=false;if(!ok)return draw();S.D=null;await seen(id);go("game",id);if(want&&!sh)toast("No connection, so this game is on this phone for now. You can make it live from Share later.")},
  async del(){if(!twice("del"))return;const id=S.D.edit;if(await remove(id)){delete shared[id];S.D=null;go("home",null);toast("Game deleted.")}},
  enter(){opened(G().rounds,false)},fix(x){opened(+x,true)},cancel(){S.E=null;go("game")},
- cur(x){S.E.cur=x;draw()},key(x){key(x);draw();if(x==="N")$("c-"+S.E.cur)?.scrollIntoView({block:"nearest"})},
+ cur(x){if(T[G().type]?.phase&&x===S.E.out)return toast("Whoever goes out scores 0.");S.E.cur=x;draw()},
+ pout(x){const E=S.E,ids=G().players.map(p=>p.id);if(E.out){delete E.vals[E.out];if(E.out===x){E.out=null;return draw()}}E.out=x;E.vals[x]="0";if(before(G(),x,E.k)<10)E.ph[x]=1;if(E.cur===x)E.cur=ids.find(i=>i!==x&&!E.vals[i])||ids.find(i=>i!==x);draw()},key(x){key(x);draw();if(x==="N")$("c-"+S.E.cur)?.scrollIntoView({block:"nearest"})},
  win(x){const E=S.E,ids=G().players.map(p=>p.id);E.win=E.win===x?null:x;delete E.vals[x];if(E.cur===x)E.cur=ids.find(i=>i!==x&&!E.vals[i])||ids.find(i=>i!==x);draw()},
- out(x){S.E.out=S.E.out===x?null:x;draw()},ph(x){S.E.ph[x]=S.E.ph[x]?0:1;draw()},mode(){S.E.take=!S.E.take;S.E.win=null;S.E.vals={};draw()},
+ out(x){S.E.out=S.E.out===x?null:x;draw()},ph(x){if(S.E.out===x)return toast("You have to finish your phase before you can go out.");S.E.ph[x]=S.E.ph[x]?0:1;draw()},mode(){S.E.take=!S.E.take;S.E.win=null;S.E.vals={};draw()},
  async save(){const E=S.E,id=S.id,g=G(),prev=cp(g),f=final(g,E),row={};for(const p of g.players)row[p.id]=f[p.id]??null;
   const d={scores:{["r"+E.k]:row},rounds:Math.max(g.rounds,E.k+1)};if(T[g.type]?.phase){const o={};for(const p of g.players)o[p.id]=E.ph[p.id]?1:0;d.phases={["r"+E.k]:o}}
   const l=lab(g,E.k);busy=true;draw();const ok=await write(id,d);busy=false;if(!ok)return draw();S.E=null;S.ask=id;go("game",id);toast(l+" saved.",async()=>{await write(id,prev,true);draw()})},
