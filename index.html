@@ -37,6 +37,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .tile svg{width:74px;height:48px}.tile.any{background:var(--yel)}
 .resume{background:var(--yel);color:#2a1512;border-radius:16px;padding:14px 16px;margin-top:16px}.resume h2{margin:2px 0 4px;font-size:27px}.resume p{font-weight:700;margin:0 0 10px}.band .resume .btn{background:#2a1512;color:#fff;width:100%}.more{display:grid;gap:8px;margin-top:8px}.band .more .gm{background:#fff;color:#2a1512}.band .more .soft{color:#77564f}
 .st.lb li{grid-template-columns:26px minmax(0,1fr) auto}.lb .trk{display:block;height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.lb .trk i{display:block;height:100%;background:var(--red);border-radius:4px}.lb .top .trk{background:#e0b42c}.lb .top .trk i{background:#2a1512}.lb .big small{font:700 14px Nunito,system-ui,sans-serif;text-align:end}
+.ru ul{margin:0;padding-inline-start:20px}.ru li{margin-bottom:7px;max-width:66ch}.ru figure{margin:14px 0 6px;background:var(--lift);border-radius:14px;padding:14px}.ru figure>div{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}.ru figure span{display:grid;gap:5px;justify-items:start}.ru figure small{font-size:14px;font-weight:700;line-height:1.25;max-width:190px}.ru svg{max-width:100%;height:auto;display:block}.ru figcaption{margin-top:10px;font-size:15px;color:var(--soft)}
+.ph{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.ph b{font:400 24px "Lilita One",Nunito,sans-serif}.ph span{display:block;font-weight:700;margin-bottom:5px}
+.rl{display:grid;gap:8px;margin:18px 0}.rl button{display:flex;align-items:center;gap:14px;background:var(--lift);border-radius:14px;padding:10px 14px;font-weight:800;font-size:18px;text-align:start}.rl svg{width:66px;height:44px;background:#fff;border-radius:8px;padding:3px}
 .games{display:grid;gap:8px}.gm{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:start;background:var(--lift);border-radius:14px;padding:12px 15px}
 .gm b{display:block;font-size:18px}.gm span{font-size:15px}
 .st{list-style:none;margin:0;padding:0}.st li{display:grid;grid-template-columns:26px 22px minmax(0,1fr) auto;gap:9px;align-items:center;border-bottom:1px solid var(--line);padding:7px 10px;min-height:50px}
@@ -72,6 +75,7 @@ tr>:first-child{text-align:start;position:sticky;left:0;background:var(--bg);z-i
 <script src="firebase-database-compat.js"></script>
 <script src="config.js"></script>
 <script src="sync.js"></script>
+<script src="rules.js"></script>
 <script>
 {
 const LINK=SYNC.link;
@@ -165,9 +169,14 @@ const V={
 home(){const gs=Object.entries(all()).sort((a,b)=>(b[1].updatedAt||0)-(a[1].updatedAt||0)),row=([id,g])=>`<button class="gm" data-a="open" data-x="${h(id)}"><span><b>${h(g.name)}</b>${g.rounds?(fin(g)?h(winners(g))+" won":h(winners(g))+" leading, "+g.rounds+(g.rounds===1?" round":" rounds")+" in"):g.players.length+" players, not started"}</span><span class="soft">${isShared(id)?"Live":"This phone"}</span></button>`;
  const on=gs.filter(x=>!fin(x[1])),off=gs.filter(x=>fin(x[1]));
  const top=on[0],wh=g=>new Date(g.updatedAt||g.createdAt||Date.now()).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
- return`<div class="band"><div class="w"><div class="wrap" style="gap:4px 24px;margin:-8px 0 6px"><button class="txt" data-a="board">Leaderboard</button><button class="txt" data-a="pool">Player pool (${pool().length})</button>${INSTALL||(IOS&&!navigator.standalone)?`<button class="txt" data-a="install">Install app</button>`:""}</div>${S.how?`<div class="resume" style="margin:4px 0 16px"><b>To install on iPhone or iPad</b><p style="margin:6px 0 0">Open this page in Safari, tap the Share button, then choose Add to Home Screen.</p></div>`:""}
+ return`<div class="band"><div class="w"><div class="wrap" style="gap:4px 24px;margin:-8px 0 6px"><button class="txt" data-a="board">Leaderboard</button><button class="txt" data-a="pool">Player pool (${pool().length})</button><button class="txt" data-a="rule" data-x="">Game rules</button>${INSTALL||(IOS&&!navigator.standalone)?`<button class="txt" data-a="install">Install app</button>`:""}</div>${S.how?`<div class="resume" style="margin:4px 0 16px"><b>To install on iPhone or iPad</b><p style="margin:6px 0 0">Open this page in Safari, tap the Share button, then choose Add to Home Screen.</p></div>`:""}
  ${top?`<div class="resume"><b>${mayEdit(top[0])?"Pick up where you left off":"Now playing"}</b><h2>${h(top[1].name)}</h2><p>${top[1].rounds?h(winners(top[1]))+" leading, ":""}${h(lab(top[1],top[1].rounds))} is next<br>Last played ${wh(top[1])} with ${top[1].players.length} players</p><button class="btn" data-a="open" data-x="${h(top[0])}">${mayEdit(top[0])?"Continue this game":"Watch this game"}</button></div>${on.length>1?`<div class="more">${on.slice(1,4).map(row).join("")}</div>`:""}<h2 style="font-size:28px;margin:24px 0 0">Start a new game</h2>`:`<h1>What are we playing?</h1>`}<div class="tiles">${Object.entries(T).map(([k,t])=>`<button class="tile ${k==="other"?"any":""}" data-a="new" data-x="${k}">${art(t.art)}<span>${t.name}<small>${t.sub}</small></span></button>`).join("")}</div></div></div>
  <div class="w">${status()?`<p class="note">${status()}</p>`:""}${on.length>4?`<h2>More unfinished games</h2><div class="games">${on.slice(4).map(row).join("")}</div>`:""}${off.length?`<h2>Finished</h2><div class="games">${off.map(row).join("")}</div>`:""}${gs.length?"":`<p class="soft" style="margin:22px 0">Your games will be listed here. Pick one above to start, with 2 to 12 players.</p>`}${SYNC.set&&!SYNC.isMine()?`<p style="margin:20px 0"><a class="txt" href="${h(SYNC.own)}">Open my own score sheet</a></p>`:""}<p style="height:20px"></p></div>`},
+
+rules(){const k=S.rk,R=RULES[k];if(!R)return`<div class="band"><div class="w"><button class="txt" data-a="unrule">Back</button><h1>How to play</h1></div></div><div class="w"><div class="rl">${Object.keys(RULES).map(x=>`<button data-a="rule" data-x="${x}">${art(T[x].art)}${T[x].name}</button>`).join("")}</div></div>`;
+ return`<div class="band"><div class="w"><button class="txt" data-a="unrule">Back</button><h1>${T[k].name}</h1><p style="margin:6px 0 0">${R.need}</p></div></div><div class="w ru"><p class="note"><b>The goal</b><br>${R.goal}</p>
+ ${R.s.map(([t,l,f])=>`<h2>${t}</h2><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul>${(f||[]).join("")}`).join("")}
+ <p class="soft" style="margin:28px 0 24px;font-size:15px">A plain-language summary, not the official rulebook. Editions and house rules differ, so if your box says something else, go with the box. Game names belong to their owners, who aren’t connected with this app.</p></div>`},
 
 board(){const done=Object.values(all()).filter(g=>g.rounds&&fin(g)),kinds=[...new Map(done.map(g=>[kind(g),g.type==="other"?g.name:T[g.type]?.name||g.name])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
  const f=kinds.some(k=>k[0]===S.f)?S.f:"",gs=done.filter(g=>!f||kind(g)===f),rows=standings(gs),full=f?gs.filter(over):[],best=full.length?full.flatMap(g=>table(g).map(p=>({n:p.name,t:p.t,low:g.low}))).sort((a,b)=>a.low?a.t-b.t:b.t-a.t)[0]:null;
@@ -178,7 +187,7 @@ board(){const done=Object.values(all()).filter(g=>g.rounds&&fin(g)),kinds=[...ne
 
 setup(){const D=S.D,t=T[D.type];
  return`<div class="band"><div class="w"><button class="txt" data-a="back">Cancel</button><h1>${D.edit?"Edit game":h(t.name)}</h1></div></div><div class="w">
- ${D.edit?"":`<p class="note">${t.tip}</p>`}
+ ${D.edit?"":`<div class="note">${t.tip}${RULES[D.type]?`<br><button class="txt" data-a="rule" data-x="${D.type}">How to play</button>`:""}</div>`}
  ${D.type==="train"?`<span class="f">Domino set</span><div class="seg"><button class="chip" id="d12" data-a="set" data-x="13" aria-pressed="${+D.max===13}">Double-12, 13 rounds</button><button class="chip" id="d15" data-a="set" data-x="16" aria-pressed="${+D.max===16}">Double-15, 16 rounds</button></div>`:""}
  <div class="bar" style="margin-top:14px"><h2 style="margin:0">Player pool</h2><button class="txt" data-a="pool">Manage pool</button></div>
  <p class="soft">${pool().length?"Tap a name to add or remove them.":"Add people once and they’ll be here for every game."}</p>
@@ -211,7 +220,7 @@ game(){const g=G();if(!g)return`<div class="band"><div class="w"><h1>${conn==="l
  <div class="w" style="padding-top:12px">${ed&&S.ask===id&&g.rounds&&phones(g).length?`<div class="ask"><div class="bar"><b>${f?"Final scores":h(lab(g,g.rounds-1))+" scores"} are ready to send</b><button class="txt" data-a="noask">Not now</button></div>${texter(g)}</div>`:""}<ol class="st">${ps.map(p=>`<li class="${p.r===1&&g.rounds?"top":""}"><span class="big" style="font-size:19px">${g.rounds?p.r:""}</span>${pawn(p.c)}<span class="nm">${h(p.name)}<small>${gap(p)}</small></span><span class="big">${n(p.t)}</span></li>`).join("")}</ol>
  <p class="soft" style="margin:12px 0 0">${isShared(id)?conn==="live"&&SYNC.state.online?"Live. Scores update here as they’re entered.":status():"Saved on this phone only."}</p>
  ${g.rounds?`<h2>Score sheet</h2><div class="sheet" id="sheet" tabindex="0" role="region" aria-label="Round by round scores"><table><thead><tr><th>${ed?"Tap to fix":"Round"}</th>${g.players.map(p=>`<th title="${h(p.name)}">${h(p.name)}</th>`).join("")}</tr></thead><tbody>${Array.from({length:g.rounds},(_,k)=>`<tr><td>${ed?`<button class="txt" data-a="fix" data-x="${k}">${lab(g,k)}</button>`:lab(g,k)}</td>${g.players.map(p=>{const v=R(g,k)[p.id];return`<td>${v==null?"–":n(v)}${P&&g.phases?.["r"+k]?.[p.id]?" ✓":""}</td>`}).join("")}</tr>`).join("")}</tbody><tfoot><tr><td>Total</td>${g.players.map(p=>`<td>${n(tot(g,p.id))}</td>`).join("")}</tr></tfoot></table></div>`:`<p class="note">${T[g.type]?.tip||""}</p>`}
- ${ed?`<div class="wrap" style="margin:16px 0 22px;gap:22px"><button class="txt" data-a="edit">Edit players or rules</button>${!f&&g.rounds?`<button class="txt" data-a="end">End game now</button>`:""}</div>`:`<p style="height:16px"></p>`}</div>
+ ${ed?`<div class="wrap" style="margin:16px 0 22px;gap:22px">${RULES[g.type]?`<button class="txt" data-a="rule" data-x="${g.type}">How to play</button>`:""}<button class="txt" data-a="edit">Edit players or rules</button>${!f&&g.rounds?`<button class="txt" data-a="end">End game now</button>`:""}</div>`:RULES[g.type]?`<p style="margin:12px 0 22px"><button class="txt" data-a="rule" data-x="${g.type}">How to play</button></p>`:`<p style="height:16px"></p>`}</div>
  ${ed&&!f?`<div class="foot"><div class="w"><button class="btn full" data-a="enter">Enter scores: ${h(lab(g,g.rounds))}</button></div></div>`:""}`},
 
 entry(){const g=G(),E=S.E,t=T[g.type]||{},take=E.take&&t.take,fs=final(g,E),cnt=g.players.filter(p=>E.vals[p.id]).length;
@@ -253,7 +262,7 @@ function draw(){
  app.className=S.v==="entry"?"en":"";app.innerHTML=V[S.v]();
  if(r!=null&&$("rows"))$("rows").scrollTop=r;if(x&&$("sheet"))$("sheet").scrollLeft=x;
  if(a&&a!=="app")$(a)?.focus({preventScroll:true});keep()}
-function keep(){ls.set("gn-draft",S.v==="entry"||S.v==="setup"||S.v==="pool"?{S,at:Date.now()}:null)}
+function keep(){ls.set("gn-draft",S.v==="entry"||S.v==="setup"||S.v==="pool"||(S.v==="rules"&&S.rb==="setup")?{S,at:Date.now()}:null)}
 function go(v,id=S.id){sure="";$("toast").hidden=true;S.v=v;S.id=id;first=false;const w=v==="home"?"":id||"";if(location.hash.slice(1)!==w)try{history.replaceState(null,"",w?"#"+w:"#")}catch{location.hash=w}draw();scrollTo(0,0)}
 const mk=(name="",c,pid)=>({id:rid(),name,c,...(pid?{pid}:{})});
 const freeC=()=>{const u=S.D.players.map(p=>p.c);return COL.findIndex((_,i)=>!u.includes(i))};
@@ -262,7 +271,8 @@ const twice=k=>{if(sure===k){sure="";return true}sure=k;draw();setTimeout(()=>{i
 async function copy(t){const o=$("out");if(o)o.value=t;try{await navigator.clipboard.writeText(t);toast("Copied. Paste it into a text message.")}catch{o?.focus();o?.select();toast(o?"Press and hold the text below to copy it.":"Copying was blocked. Open Share to copy the text by hand.")}}
 const A={
  home(){S.how=false;go("home",null)},
- async install(){if(INSTALL){const p=INSTALL;INSTALL=null;await p.prompt();draw()}else{S.how=!S.how;draw()}},board(){S.f="";go("board",null)},kind(x){S.f=x;draw()},game(){go("game")},open(x){go("game",x)},share(){go("share")},
+ async install(){if(INSTALL){const p=INSTALL;INSTALL=null;await p.prompt();draw()}else{S.how=!S.how;draw()}},board(){S.f="";go("board",null)},
+ rule(x){if(S.v!=="rules")S.rb=S.v;else S.rl=true;S.rk=x;go("rules")},unrule(){if(S.rl){S.rl=false;S.rk="";go("rules")}else go(S.rb||"home",S.rb==="home"||!S.rb?null:S.id)},kind(x){S.f=x;draw()},game(){go("game")},open(x){go("game",x)},share(){go("share")},
  back(){const e=S.D.edit;S.D=null;e?go("game",e):go("home",null)},
  new(x){const t=T[x];S.np="";S.D={type:x,name:x==="other"?"Game night":t.name,low:t.low,target:t.target,max:t.rounds,shared:true,dealer:ls.get("gn-dealer",false),players:ls.get("gn-last",[]).filter(Boolean).slice(0,MAX).map((m,i)=>mk(m,i,pool().find(p=>low(p.name)===low(m))?.id))};go("setup",null)},
  tog(x){const P=S.D.players,p=pool().find(q=>q.id===x),i=inGame(p);if(i>=0)P.splice(i,1);else if(P.length>=MAX)return toast("That’s the limit of 12 players.");else P.push(mk(p.name,freeC(),x));draw()},

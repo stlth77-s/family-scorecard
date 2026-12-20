@@ -55,6 +55,7 @@ The database rules are what control access.
 |---|---|
 | `index.html` | The app |
 | `sync.js` | Live sharing through Firebase |
+| `rules.js` | How to play each game, with diagrams |
 | `config.js` | Your Firebase project's settings |
 | `database.rules.json` | Access rules to paste into Firebase |
 | `manifest.webmanifest` | Makes the site installable |

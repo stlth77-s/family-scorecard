@@ -1,7 +1,7 @@
 /* Lets the installed app open without a signal. The newest files are used whenever the network answers
    within a few seconds; the saved copy is only a fallback. Live scores (Firebase) never pass through here. */
-const CACHE="game-night-1";
-const FILES=["./","config.js","sync.js","firebase-app-compat.js","firebase-auth-compat.js","firebase-database-compat.js","manifest.webmanifest","icon.png"];
+const CACHE="game-night-2";
+const FILES=["./","config.js","sync.js","rules.js","firebase-app-compat.js","firebase-auth-compat.js","firebase-database-compat.js","manifest.webmanifest","icon.png"];
 addEventListener("install",e=>{skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("game-night-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 addEventListener("fetch",e=>{
