@@ -27,7 +27,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .band .tile{background:#fff;color:#2a1512;border-radius:16px;padding:12px;text-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:122px;font-weight:800;font-size:17px;line-height:1.15}
 .tile svg{width:74px;height:48px}.tile.any{background:var(--yel)}
 .resume{background:var(--yel);color:#2a1512;border-radius:16px;padding:14px 16px;margin-top:16px}.resume h2{margin:2px 0 4px;font-size:27px}.resume p{font-weight:700;margin:0 0 10px}.band .resume .btn{background:#2a1512;color:#fff;width:100%}.more{display:grid;gap:8px;margin-top:8px}.band .more .gm{background:#fff;color:#2a1512}.band .more .soft{color:#77564f}
-.lb li{grid-template-columns:26px minmax(0,1fr) auto}.lb .trk{display:block;height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.lb .trk i{display:block;height:100%;background:var(--red);border-radius:4px}.lb .top .trk{background:#e0b42c}.lb .top .trk i{background:#2a1512}.lb .big small{font:700 14px Nunito,system-ui,sans-serif;text-align:end}
+.st.lb li{grid-template-columns:26px minmax(0,1fr) auto}.lb .trk{display:block;height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.lb .trk i{display:block;height:100%;background:var(--red);border-radius:4px}.lb .top .trk{background:#e0b42c}.lb .top .trk i{background:#2a1512}.lb .big small{font:700 14px Nunito,system-ui,sans-serif;text-align:end}
 .games{display:grid;gap:8px}.gm{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:start;background:var(--lift);border-radius:14px;padding:12px 15px}
 .gm b{display:block;font-size:18px}.gm span{font-size:15px}
 .st{list-style:none;margin:0;padding:0}.st li{display:grid;grid-template-columns:26px 22px minmax(0,1fr) auto;gap:9px;align-items:center;border-bottom:1px solid var(--line);padding:7px 10px;min-height:50px}
@@ -245,7 +245,7 @@ function draw(){
  if(r!=null&&$("rows"))$("rows").scrollTop=r;if(x&&$("sheet"))$("sheet").scrollLeft=x;
  if(a&&a!=="app")$(a)?.focus({preventScroll:true});keep()}
 function keep(){ls.set("gn-draft",S.v==="entry"||S.v==="setup"||S.v==="pool"?{S,at:Date.now()}:null)}
-function go(v,id=S.id){sure="";S.v=v;S.id=id;first=false;const w=v==="home"?"":id||"";if(location.hash.slice(1)!==w)try{history.replaceState(null,"",w?"#"+w:"#")}catch{location.hash=w}draw();scrollTo(0,0)}
+function go(v,id=S.id){sure="";$("toast").hidden=true;S.v=v;S.id=id;first=false;const w=v==="home"?"":id||"";if(location.hash.slice(1)!==w)try{history.replaceState(null,"",w?"#"+w:"#")}catch{location.hash=w}draw();scrollTo(0,0)}
 const mk=(name="",c,pid)=>({id:rid(),name,c,...(pid?{pid}:{})});
 const freeC=()=>{const u=S.D.players.map(p=>p.c);return COL.findIndex((_,i)=>!u.includes(i))};
 const opened=(k,fix)=>{const g=G();S.E={k,fix,take:!fix&&!!T[g.type]?.take,win:null,out:null,vals:fix?Object.fromEntries(Object.entries(R(g,k)).filter(x=>x[1]!=null).map(([i,v])=>[i,String(v)])):{},ph:fix?{...g.phases?.["r"+k]}:{},cur:g.players[0].id};go("entry")};
