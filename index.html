@@ -239,13 +239,17 @@ entry(){const g=G(),E=S.E,t=T[g.type]||{},take=E.take&&t.take,fs=final(g,E),cnt=
  <div class="pad"><div class="w"><div class="keys">${[..."789⌫456+123±"].map(k=>`<button id="k-${k}" data-a="key" data-x="${k}" aria-label="${({"⌫":"Delete digit","+":"Plus","±":"Change sign"})[k]||k}">${k}</button>`).join("")}<button class="wd" id="k-c" data-a="key" data-x="C">Clear</button><button id="k-0" data-a="key" data-x="0">0</button><button class="nx" id="k-n" data-a="key" data-x="N">Next player</button></div><button class="btn full" id="save" data-a="save" ${ok&&!busy?"":"disabled"}>${busy?"Saving…":take||cnt===g.players.length?"Save round":`Save round (${cnt} of ${g.players.length} entered)`}</button></div></div>`},
 
 share(){const g=G(),sh=isShared(S.id);return`<div class="band"><div class="w"><button class="txt" data-a="game">Back to the game</button><h1>Share ${h(g.name)}</h1></div></div><div class="w">
+ <h2>Name it</h2><label class="f" for="gg">Group name</label><input class="in" id="gg" data-n="1" maxlength="40" value="${h(ls.get("gn-group",""))}" placeholder="${h(autoName(g))}" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+ <p class="soft" style="margin:8px 0 2px">This goes at the top of your invites and score texts. Leave it blank to use “${h(autoName(g))}”.</p><button class="txt" data-a="copyg">Copy name for your group text</button>
  ${sh?`<h2>Text the live scorecard</h2><p>Anyone who opens the link sees this game and follows along as scores are entered. There’s nothing to install and no account.</p><button class="btn full" data-a="send">${navigator.share?"Send invite":"Copy invite"}</button>${navigator.share?`<button class="txt" data-a="copyl">Copy invite instead</button>`:""}
  ${SYNC.isMine()?`<span class="f">Who can enter scores</span><div class="seg"><button class="chip" id="o0" data-a="opn" data-x="" aria-pressed="${!SYNC.state.open}">Only me</button><button class="chip" id="o1" data-a="opn" data-x="1" aria-pressed="${SYNC.state.open}">Anyone with the link</button></div>`:""}`:`<p class="note">This game is saved on this phone only, so there’s no live link. You can still text the scores below.</p>${db&&canWrite!==false?`<button class="btn full" data-a="golive">Make this game live</button>`:""}`}
  ${phones(g).length?`<h2>Text your players</h2><p>Opens your messages app with the scores filled in. You press Send.</p>${texter(g)}`:""}
  <h2>Copy the scores</h2><p>This is a plain-text copy of the standings at this moment.</p><button class="btn alt full" data-a="copys">Copy current scores</button>
  <p><label class="f" for="out">What gets copied</label><textarea class="in" id="out" readonly style="height:190px;padding:12px;font:inherit">${h(sh?invite(g):text(g))}</textarea></p></div>`}};
-const invite=g=>`Follow our ${g.name} game live: ${LINK}#${S.id}`;
-const text=g=>`${g.name}${fin(g)?", final":g.rounds?", after "+lab(g,g.rounds-1):""}\n`+table(g).map(p=>`${p.r}. ${p.name}: ${n(p.t)}`+(T[g.type]?.phase?(p.ph>=10?" (all 10 phases done)":` (on phase ${p.ph+1})`):"")).join("\n")+`\n${rules(g)}`;
+/* Heading for invites and score texts: the saved group name, or "Game night: <game>". Kept on this phone. */
+const group=()=>String(ls.get("gn-group","")||"").trim(),autoName=g=>/^game night/i.test(g.name)?g.name:"Game night: "+g.name,heading=g=>group()||autoName(g);
+const invite=g=>`${heading(g)}\nFollow our ${g.name} game live: ${LINK}#${S.id}`;
+const text=g=>`${group()?group()+"\n"+g.name:autoName(g)}${fin(g)?", final":g.rounds?", after "+lab(g,g.rounds-1):""}\n`+table(g).map(p=>`${p.r}. ${p.name}: ${n(p.t)}`+(T[g.type]?.phase?(p.ph>=10?" (all 10 phases done)":` (on phase ${p.ph+1})`):"")).join("\n")+`\n${rules(g)}`;
 
 /* ---------- scoring ---------- */
 const sum=v=>String(v||"").split("+").reduce((a,x)=>a+(parseInt(x,10)||0),0);
@@ -266,10 +270,10 @@ function key(k){const g=G(),E=S.E,ids=g.players.map(p=>p.id).filter(i=>!(E.take&
 function draw(){
  if((S.v==="entry"||S.v==="share"||(S.v==="setup"&&S.D.edit))&&!G())S.v="game";
  if(S.v==="entry"){const ids=G().players.map(p=>p.id);if(!ids.includes(S.E.cur))S.E.cur=ids[0]}
- const a=document.activeElement?.id,r=$("rows")?.scrollTop,x=$("sheet")?.scrollLeft;
+ const ae=document.activeElement,a=ae?.id,sel=ae?.type==="text"?ae.selectionStart:null,r=$("rows")?.scrollTop,x=$("sheet")?.scrollLeft;
  app.className=S.v==="entry"?"en":"";app.innerHTML=V[S.v]();
  if(r!=null&&$("rows"))$("rows").scrollTop=r;if(x&&$("sheet"))$("sheet").scrollLeft=x;
- if(a&&a!=="app")$(a)?.focus({preventScroll:true});keep()}
+ if(a&&a!=="app"){$(a)?.focus({preventScroll:true});if(sel!=null&&$(a)?.type==="text")$(a).setSelectionRange(sel,sel)}keep()}
 function keep(){ls.set("gn-draft",S.v==="entry"||S.v==="setup"||S.v==="pool"||(S.v==="rules"&&S.rb==="setup")?{S,at:Date.now()}:null)}
 function go(v,id=S.id){sure="";$("toast").hidden=true;S.v=v;S.id=id;first=false;const w=v==="home"?"":id||"";if(location.hash.slice(1)!==w)try{history.replaceState(null,"",w?"#"+w:"#")}catch{location.hash=w}draw();scrollTo(0,0)}
 const mk=(name="",c,pid)=>({id:rid(),name,c,...(pid?{pid}:{})});
@@ -326,15 +330,15 @@ const A={
  async reopen(){await write(S.id,{done:false});draw()},
  async again(){const g=G(),sh=isShared(S.id),id="game-"+rid();if(await write(id,{...g,rounds:0,scores:{},phases:{},done:false,createdAt:Date.now()},true,sh)){await seen(id);go("game",id)}},
  async golive(){const id=S.id;if(await write(id,local[id],true,true)){await seen(id);delete local[id];ls.set("gn-games",local);draw()}},
- async send(){if(!navigator.share)return copy(invite(G()));try{await navigator.share({text:invite(G())})}catch(e){if(e.name!=="AbortError")copy(invite(G()))}},
+ async send(){if(!navigator.share)return copy(invite(G()));try{await navigator.share({title:heading(G()),text:invite(G())})}catch(e){if(e.name!=="AbortError")copy(invite(G()))}},
  async opn(x){if(!await SYNC.setOpen(x))toast("That didn’t save. Check your connection and try again.");draw()},
  async contacts(){try{const a=await navigator.contacts.select(["name","tel"],{multiple:true});found=a.map(x=>({name:String(x.name?.[0]||"").trim().slice(0,18),phone:x.tel?.[0]||""})).filter(x=>x.name);S.q="";if(!found.length){found=null;return}const k=found.length;await A.takeall();toast(k===1?"1 contact added.":k+" contacts added.")}catch{toast("Your browser didn’t open contacts. Import a contacts file instead.")}},
  async takeall(){for(let i=0;i<found.length;i++)await A.take(i);found=null;draw()},
- copyl(){copy(invite(G()))},copys(){copy(text(G()))}};
+ copyg(){navigator.clipboard.writeText(heading(G())).then(()=>toast("Copied “"+heading(G())+"”. Paste it as the name of your group text."),()=>toast("Copying was blocked. Press and hold the name to copy it."))},copyl(){copy(invite(G()))},copys(){copy(text(G()))}};
 /* A new shared game arrives through the live listener; wait briefly for it. */
 async function seen(id){for(let i=0;i<40&&!all()[id];i++)await new Promise(r=>setTimeout(r,50))}
 app.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&!busy)A[b.dataset.a](b.dataset.x)});
-app.addEventListener("input",e=>{const d=e.target.dataset;if(d.q){S[d.q]=e.target.value;if(d.q==="q")$("fl").innerHTML=foundRows()}else if(d.v)S.F[d.v]=e.target.value;else if(d.c)S.D[d.c]=e.target.checked;else if(d.p!=null)S.D.players[d.p].name=e.target.value;else if(d.f){if(d.f!=="name")e.target.value=e.target.value.replace(/\D/g,"");S.D[d.f]=e.target.value}keep()});
+app.addEventListener("input",e=>{const d=e.target.dataset;if(d.n){const g=G();ls.set("gn-group",e.target.value);$("out").value=isShared(S.id)?invite(g):text(g);app.querySelectorAll("a[data-a=texted]").forEach(a=>a.href=sms(g));return}if(d.q){S[d.q]=e.target.value;if(d.q==="q")$("fl").innerHTML=foundRows()}else if(d.v)S.F[d.v]=e.target.value;else if(d.c)S.D[d.c]=e.target.checked;else if(d.p!=null)S.D.players[d.p].name=e.target.value;else if(d.f){if(d.f!=="name")e.target.value=e.target.value.replace(/\D/g,"");S.D[d.f]=e.target.value}keep()});
 app.addEventListener("change",async e=>{if(e.target.id!=="vcf")return;const f=e.target.files[0];if(!f)return;found=vcards(await f.text());S.q="";if(!found.length){found=null;toast("No contacts found in that file. Choose a .vcf contact file.")}draw()});
 addEventListener("keydown",e=>{
  if(e.key==="Enter"&&e.target.id==="newp"){e.preventDefault();return A.add()}if(e.key==="Enter"&&(e.target.id==="fn"||e.target.id==="fp")){e.preventDefault();return A.pset()}
