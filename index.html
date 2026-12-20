@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Game night scores</title>
-<meta name="robots" content="noindex"><meta name="theme-color" content="#d0351f"><meta name="apple-mobile-web-app-title" content="Game night"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Follow the family's game night scores live. Nothing to install and no account."><meta property="og:title" content="Game night live scorecard"><meta property="og:description" content="Tap to see the scores as they come in."><meta property="og:type" content="website"><meta property="og:image" content="https://stlth77-s.github.io/family-scorecard/icon-512.png"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512"><meta name="robots" content="noindex"><meta name="theme-color" content="#d0351f"><meta name="apple-mobile-web-app-title" content="Game night"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <script>
 /* iPhones keep an installed app's storage apart from Safari, so there the saved address has to carry the
    score sheet's id. Without a manifest iOS saves the current address; every other browser gets the manifest. */
@@ -164,9 +164,10 @@ const vesc=x=>String(x||"").replace(/[\r\n]+/g," ").replace(/[\\,;]/g,"\\$&");
 const toVcf=a=>a.map(p=>["BEGIN:VCARD","VERSION:3.0","N:;"+vesc(p.name)+";;;","FN:"+vesc(p.name),...(p.phone?["TEL;TYPE=CELL:"+vesc(p.phone)]:[]),"END:VCARD",""].join("\r\n")).join("");
 const foundRows=()=>{const q=low(S.q),a=found.filter(x=>low(x.name).includes(q));return a.slice(0,50).map(x=>{const i=found.indexOf(x),has=pool().some(p=>low(p.name)===low(x.name)&&(p.phone||!x.phone));return`<div class="per"><div><b>${h(x.name)}</b><span class="soft">${h(x.phone)||"No number"}</span></div><span></span><button class="chip" data-a="take" data-x="${i}" ${has?"disabled":""}>${has?"Added":"Add"}</button></div>`}).join("")+(a.length>50?`<p class="soft" style="margin-top:8px">Showing 50 of ${a.length}. Search to narrow it down.</p>`:a.length?"":`<p class="soft">No matches.</p>`)};
 const phones=g=>g.players.map(p=>({name:p.name,phone:digits(person(p)?.phone)})).filter(x=>x.phone.replace("+","").length>=7);
-const message=g=>text(g)+(isShared(S.id)?`\nLive scorecard: ${LINK}#${S.id}`:"");
+const message=g=>text(g,isShared(S.id)?`Live scorecard: ${LINK}#${S.id}`:"");
 const sms=g=>{const a=phones(g).map(x=>x.phone).join(","),b=encodeURIComponent(message(g));return/iPhone|iPad|Macintosh/.test(navigator.userAgent)?`sms:/open?addresses=${a}&body=${b}`:`sms:${a}?body=${b}`};
-const texter=g=>{const a=phones(g);return`<a class="btn" href="${h(sms(g))}" data-a="texted">Text scores to ${a.length===1?h(a[0].name):a.length+" players"}</a><div class="wrap" style="gap:4px 20px"><button class="txt" data-a="copym">Copy message</button><button class="txt" data-a="copyn">Copy numbers</button></div>`};
+const canLive=()=>!isShared(S.id)&&!!db&&conn==="live"&&SYNC.state.online&&canWrite!==false;
+const texter=g=>{const a=phones(g);return`${canLive()?`<p style="margin:6px 0 0">This game is on this phone only, so the text has no scorecard link. <button class="txt" data-a="golive">Go live to add the link</button></p>`:""}<a class="btn" href="${h(sms(g))}" data-a="texted">Text scores to ${a.length===1?h(a[0].name):a.length+" players"}</a><div class="wrap" style="gap:4px 20px"><button class="txt" data-a="copym">Copy message</button><button class="txt" data-a="copyn">Copy numbers</button></div>`};
 /* Players are listed in playing order. The last one deals round 1 so the first one starts; both then move on one seat. */
 const turn=(ps,k,type)=>{const n=ps.length,nm=i=>ps[i%n].name.trim()||"Player "+(i%n+1);return nm(k+n-1)+" shuffles and deals"+(type==="hearts"?"":", "+nm(k)+" goes first")};
 const deals=(g,k)=>g.dealer?turn(g.players,k,g.type):"";
@@ -244,12 +245,12 @@ share(){const g=G(),sh=isShared(S.id);return`<div class="band"><div class="w"><b
  ${sh?`<h2>Text the live scorecard</h2><p>Anyone who opens the link sees this game and follows along as scores are entered. There’s nothing to install and no account.</p><button class="btn full" data-a="send">${navigator.share?"Send invite":"Copy invite"}</button>${navigator.share?`<button class="txt" data-a="copyl">Copy invite instead</button>`:""}
  ${SYNC.isMine()?`<span class="f">Who can enter scores</span><div class="seg"><button class="chip" id="o0" data-a="opn" data-x="" aria-pressed="${!SYNC.state.open}">Only me</button><button class="chip" id="o1" data-a="opn" data-x="1" aria-pressed="${SYNC.state.open}">Anyone with the link</button></div>`:""}`:`<p class="note">This game is saved on this phone only, so there’s no live link. You can still text the scores below.</p>${db&&canWrite!==false?`<button class="btn full" data-a="golive">Make this game live</button>`:""}`}
  ${phones(g).length?`<h2>Text your players</h2><p>Opens your messages app with the scores filled in. You press Send.</p>${texter(g)}`:""}
- <h2>Copy the scores</h2><p>This is a plain-text copy of the standings at this moment.</p><button class="btn alt full" data-a="copys">Copy current scores</button>
+ <h2>Copy the scores</h2><p>This is a plain-text copy of the standings at this moment${sh?", with the live link":""}.</p><button class="btn alt full" data-a="copys">Copy current scores</button>
  <p><label class="f" for="out">What gets copied</label><textarea class="in" id="out" readonly style="height:190px;padding:12px;font:inherit">${h(sh?invite(g):text(g))}</textarea></p></div>`}};
 /* Heading for invites and score texts: the saved group name, or "Game night: <game>". Kept on this phone. */
 const group=()=>String(ls.get("gn-group","")||"").trim(),autoName=g=>/^game night/i.test(g.name)?g.name:"Game night: "+g.name,heading=g=>group()||autoName(g);
 const invite=g=>`${heading(g)}\nFollow our ${g.name} game live: ${LINK}#${S.id}`;
-const text=g=>`${group()?group()+"\n"+g.name:autoName(g)}${fin(g)?", final":g.rounds?", after "+lab(g,g.rounds-1):""}\n`+table(g).map(p=>`${p.r}. ${p.name}: ${n(p.t)}`+(T[g.type]?.phase?(p.ph>=10?" (all 10 phases done)":` (on phase ${p.ph+1})`):"")).join("\n")+`\n${rules(g)}`;
+const text=(g,link)=>`${group()?group()+"\n"+g.name:autoName(g)}${fin(g)?", final":g.rounds?", after "+lab(g,g.rounds-1):""}\n${link?link+"\n":""}`+table(g).map(p=>`${p.r}. ${p.name}: ${n(p.t)}`+(T[g.type]?.phase?(p.ph>=10?" (all 10 phases done)":` (on phase ${p.ph+1})`):"")).join("\n")+`\n${rules(g)}`;
 
 /* ---------- scoring ---------- */
 const sum=v=>String(v||"").split("+").reduce((a,x)=>a+(parseInt(x,10)||0),0);
@@ -300,7 +301,8 @@ const A={
   const u=URL.createObjectURL(f),l=document.createElement("a");l.href=u;l.download=f.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast("Saving game-night-players.vcf with "+a.length+(a.length===1?" person.":" people."))},
  ifin(){found=null;S.q="";draw()},
  async take(i){const x=found[i],o=pool().find(p=>low(p.name)===low(x.name));await savePerson(o?.id||"p-"+rid(),{name:o?.name||x.name,phone:x.phone||o?.phone||"",at:o?.at??Date.now()});draw()},
- texted(){setTimeout(()=>{S.ask=null;if(S.v==="game")draw()},1500)},noask(){S.ask=null;draw()},
+ texted(){/* A web page can't name a group chat, so hand over the name the first time these people are texted. */
+  const g=G(),a=phones(g),k=a.map(x=>x.phone).sort().join()+"|"+group();if(a.length>1&&ls.get("gn-named","")!==k)navigator.clipboard?.writeText(heading(g)).then(()=>{ls.set("gn-named",k);toast("Group name “"+heading(g)+"” copied. Paste it into Group details in your messages app.")},()=>{});setTimeout(()=>{S.ask=null;if(S.v==="game")draw()},1500)},noask(){S.ask=null;draw()},
  copym(){copy(message(G()))},copyn(){copy(phones(G()).map(x=>x.phone).join(", "))},
  edit(){const g=cp(G());S.D={edit:S.id,type:g.type,name:g.name,low:g.low,target:g.target,max:g.max,dealer:!!g.dealer,players:g.players};S.np="";go("setup")},
  async add(){const name=(S.np||"").trim(),P=S.D.players;if(!name)return toast("Type a name first.");if(P.some(p=>low(p.name)===low(name)))return toast(name+" is already playing.");if(P.length>=MAX)return toast("That’s the limit of 12 players.");
@@ -334,11 +336,11 @@ const A={
  async opn(x){if(!await SYNC.setOpen(x))toast("That didn’t save. Check your connection and try again.");draw()},
  async contacts(){try{const a=await navigator.contacts.select(["name","tel"],{multiple:true});found=a.map(x=>({name:String(x.name?.[0]||"").trim().slice(0,18),phone:x.tel?.[0]||""})).filter(x=>x.name);S.q="";if(!found.length){found=null;return}const k=found.length;await A.takeall();toast(k===1?"1 contact added.":k+" contacts added.")}catch{toast("Your browser didn’t open contacts. Import a contacts file instead.")}},
  async takeall(){for(let i=0;i<found.length;i++)await A.take(i);found=null;draw()},
- copyg(){navigator.clipboard.writeText(heading(G())).then(()=>toast("Copied “"+heading(G())+"”. Paste it as the name of your group text."),()=>toast("Copying was blocked. Press and hold the name to copy it."))},copyl(){copy(invite(G()))},copys(){copy(text(G()))}};
+ copyg(){navigator.clipboard.writeText(heading(G())).then(()=>toast("Copied “"+heading(G())+"”. Paste it as the name of your group text."),()=>toast("Copying was blocked. Press and hold the name to copy it."))},copyl(){copy(invite(G()))},copys(){copy(message(G()))}};
 /* A new shared game arrives through the live listener; wait briefly for it. */
 async function seen(id){for(let i=0;i<40&&!all()[id];i++)await new Promise(r=>setTimeout(r,50))}
 app.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&!b.disabled&&!busy)A[b.dataset.a](b.dataset.x)});
-app.addEventListener("input",e=>{const d=e.target.dataset;if(d.n){const g=G();ls.set("gn-group",e.target.value);$("out").value=isShared(S.id)?invite(g):text(g);app.querySelectorAll("a[data-a=texted]").forEach(a=>a.href=sms(g));return}if(d.q){S[d.q]=e.target.value;if(d.q==="q")$("fl").innerHTML=foundRows()}else if(d.v)S.F[d.v]=e.target.value;else if(d.c)S.D[d.c]=e.target.checked;else if(d.p!=null)S.D.players[d.p].name=e.target.value;else if(d.f){if(d.f!=="name")e.target.value=e.target.value.replace(/\D/g,"");S.D[d.f]=e.target.value}keep()});
+app.addEventListener("input",e=>{const d=e.target.dataset;if(d.n){const g=G();ls.set("gn-group",e.target.value);$("out").value=isShared(S.id)?invite(g):message(g);app.querySelectorAll("a[data-a=texted]").forEach(a=>a.href=sms(g));return}if(d.q){S[d.q]=e.target.value;if(d.q==="q")$("fl").innerHTML=foundRows()}else if(d.v)S.F[d.v]=e.target.value;else if(d.c)S.D[d.c]=e.target.checked;else if(d.p!=null)S.D.players[d.p].name=e.target.value;else if(d.f){if(d.f!=="name")e.target.value=e.target.value.replace(/\D/g,"");S.D[d.f]=e.target.value}keep()});
 app.addEventListener("change",async e=>{if(e.target.id!=="vcf")return;const f=e.target.files[0];if(!f)return;found=vcards(await f.text());S.q="";if(!found.length){found=null;toast("No contacts found in that file. Choose a .vcf contact file.")}draw()});
 addEventListener("keydown",e=>{
  if(e.key==="Enter"&&e.target.id==="newp"){e.preventDefault();return A.add()}if(e.key==="Enter"&&(e.target.id==="fn"||e.target.id==="fp")){e.preventDefault();return A.pset()}
