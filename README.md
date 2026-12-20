@@ -34,6 +34,8 @@ The database rules are what control access.
   scoring is on.
 - The player pool and phone numbers are stored only on the phone where they were entered. They are never
   sent to Firebase or GitHub.
+- **Player pool > Save contacts file** makes a .vcf copy of names and numbers, for a backup or another phone.
+  Keep it out of this public repository.
 - Treat the link like a password: whoever has it can see names and scores.
 
 ## Picking up a game and the leaderboard
