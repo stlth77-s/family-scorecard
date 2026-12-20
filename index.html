@@ -2,7 +2,16 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Game night scores</title>
-<meta name="robots" content="noindex"><meta name="theme-color" content="#d0351f"><meta name="apple-mobile-web-app-title" content="Game night"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#d0351f"><meta name="apple-mobile-web-app-title" content="Game night"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<script>
+/* iPhones keep an installed app's storage apart from Safari, so there the saved address has to carry the
+   score sheet's id. Without a manifest iOS saves the current address; every other browser gets the manifest. */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+if(!IOS){const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.append(l)}
+let INSTALL=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INSTALL=e;dispatchEvent(new Event("install-state"))});
+addEventListener("appinstalled",()=>{INSTALL=null;dispatchEvent(new Event("install-state"))});
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.warn(e)));
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1d1311);--ink:light-dark(#2a1512,#fbeeea);--soft:light-dark(#77564f,#cdaaa2);--line:light-dark(#efdcd7,#43302c);--lift:light-dark(#fff3ef,#2c1e1b);--red:light-dark(#d0351f,#a92b19);--hot:light-dark(#c02c17,#ff9a86);--yel:#ffd23f}
@@ -156,7 +165,7 @@ const V={
 home(){const gs=Object.entries(all()).sort((a,b)=>(b[1].updatedAt||0)-(a[1].updatedAt||0)),row=([id,g])=>`<button class="gm" data-a="open" data-x="${h(id)}"><span><b>${h(g.name)}</b>${g.rounds?(fin(g)?h(winners(g))+" won":h(winners(g))+" leading, "+g.rounds+(g.rounds===1?" round":" rounds")+" in"):g.players.length+" players, not started"}</span><span class="soft">${isShared(id)?"Live":"This phone"}</span></button>`;
  const on=gs.filter(x=>!fin(x[1])),off=gs.filter(x=>fin(x[1]));
  const top=on[0],wh=g=>new Date(g.updatedAt||g.createdAt||Date.now()).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
- return`<div class="band"><div class="w"><div class="wrap" style="gap:4px 24px;margin:-8px 0 6px"><button class="txt" data-a="board">Leaderboard</button><button class="txt" data-a="pool">Player pool (${pool().length})</button></div>
+ return`<div class="band"><div class="w"><div class="wrap" style="gap:4px 24px;margin:-8px 0 6px"><button class="txt" data-a="board">Leaderboard</button><button class="txt" data-a="pool">Player pool (${pool().length})</button>${INSTALL||(IOS&&!navigator.standalone)?`<button class="txt" data-a="install">Install app</button>`:""}</div>${S.how?`<div class="resume" style="margin:4px 0 16px"><b>To install on iPhone or iPad</b><p style="margin:6px 0 0">Open this page in Safari, tap the Share button, then choose Add to Home Screen.</p></div>`:""}
  ${top?`<div class="resume"><b>${mayEdit(top[0])?"Pick up where you left off":"Now playing"}</b><h2>${h(top[1].name)}</h2><p>${top[1].rounds?h(winners(top[1]))+" leading, ":""}${h(lab(top[1],top[1].rounds))} is next<br>Last played ${wh(top[1])} with ${top[1].players.length} players</p><button class="btn" data-a="open" data-x="${h(top[0])}">${mayEdit(top[0])?"Continue this game":"Watch this game"}</button></div>${on.length>1?`<div class="more">${on.slice(1,4).map(row).join("")}</div>`:""}<h2 style="font-size:28px;margin:24px 0 0">Start a new game</h2>`:`<h1>What are we playing?</h1>`}<div class="tiles">${Object.entries(T).map(([k,t])=>`<button class="tile ${k==="other"?"any":""}" data-a="new" data-x="${k}">${art(t.art)}<span>${t.name}<small>${t.sub}</small></span></button>`).join("")}</div></div></div>
  <div class="w">${status()?`<p class="note">${status()}</p>`:""}${on.length>4?`<h2>More unfinished games</h2><div class="games">${on.slice(4).map(row).join("")}</div>`:""}${off.length?`<h2>Finished</h2><div class="games">${off.map(row).join("")}</div>`:""}${gs.length?"":`<p class="soft" style="margin:22px 0">Your games will be listed here. Pick one above to start, with 2 to 12 players.</p>`}${SYNC.set&&!SYNC.isMine()?`<p style="margin:20px 0"><a class="txt" href="${h(SYNC.own)}">Open my own score sheet</a></p>`:""}<p style="height:20px"></p></div>`},
 
@@ -252,7 +261,8 @@ const opened=(k,fix)=>{const g=G();S.E={k,fix,take:!fix&&!!T[g.type]?.take,win:n
 const twice=k=>{if(sure===k){sure="";return true}sure=k;draw();setTimeout(()=>{if(sure===k){sure="";if(S.v==="setup"||S.v==="entry"||S.v==="pool")draw()}},4000);return false};
 async function copy(t){const o=$("out");if(o)o.value=t;try{await navigator.clipboard.writeText(t);toast("Copied. Paste it into a text message.")}catch{o?.focus();o?.select();toast(o?"Press and hold the text below to copy it.":"Copying was blocked. Open Share to copy the text by hand.")}}
 const A={
- home(){go("home",null)},board(){S.f="";go("board",null)},kind(x){S.f=x;draw()},game(){go("game")},open(x){go("game",x)},share(){go("share")},
+ home(){S.how=false;go("home",null)},
+ async install(){if(INSTALL){const p=INSTALL;INSTALL=null;await p.prompt();draw()}else{S.how=!S.how;draw()}},board(){S.f="";go("board",null)},kind(x){S.f=x;draw()},game(){go("game")},open(x){go("game",x)},share(){go("share")},
  back(){const e=S.D.edit;S.D=null;e?go("game",e):go("home",null)},
  new(x){const t=T[x];S.np="";S.D={type:x,name:x==="other"?"Game night":t.name,low:t.low,target:t.target,max:t.rounds,shared:true,dealer:ls.get("gn-dealer",false),players:ls.get("gn-last",[]).filter(Boolean).slice(0,MAX).map((m,i)=>mk(m,i,pool().find(p=>low(p.name)===low(m))?.id))};go("setup",null)},
  tog(x){const P=S.D.players,p=pool().find(q=>q.id===x),i=inGame(p);if(i>=0)P.splice(i,1);else if(P.length>=MAX)return toast("That’s the limit of 12 players.");else P.push(mk(p.name,freeC(),x));draw()},
@@ -307,11 +317,12 @@ addEventListener("keydown",e=>{
  if(e.key==="Enter"&&e.target.id==="newp"){e.preventDefault();return A.add()}if(e.key==="Enter"&&(e.target.id==="fn"||e.target.id==="fp")){e.preventDefault();return A.pset()}
  if(S.v==="setup"&&e.key==="Enter"&&e.target.dataset?.p!=null){const x=S.D.players[+e.target.dataset.p+1];x?$("p-"+x.id).focus():e.target.blur();e.preventDefault()}
  if(S.v!=="entry"||busy||e.ctrlKey||e.metaKey||e.altKey)return;const k=/^[0-9+]$/.test(e.key)?e.key:({"-":"±",Backspace:"⌫"})[e.key];if(k){e.preventDefault();A.key(k)}});
+addEventListener("install-state",()=>{if(S.v==="home")draw()});
 addEventListener("hashchange",()=>{const x=location.hash.slice(1);if(S.v==="entry"||S.v==="setup"||S.v==="pool")return;if(x&&x!==S.id)go("game",x)});
 
 /* ---------- start ---------- */
 function boot(hot){
- const d=hot?.S?hot:ls.get("gn-draft",null),x=location.hash.slice(1);
+ const d=hot?.S?hot:ls.get("gn-draft",null),x=navigator.standalone?"":location.hash.slice(1);/* an installed iPhone app always starts at home */
  if(d?.S&&(hot?.S||Date.now()-d.at<36e5*6)&&(!x||x===d.S.id||hot?.S)){S=d.S;first=false;
   if(S.v==="entry"&&!local[S.id]){const keepE=S.E;S.v="game";stop=()=>{if(shared[S.id]&&S.v==="game"){S.E=keepE;S.v="entry"}stop=null}}
   else if(S.v==="setup"&&S.D?.edit&&!local[S.D.edit]){const D=S.D;S.v="game";stop=()=>{if(shared[D.edit]&&S.v==="game"){S.D=D;S.v="setup"}stop=null}}}

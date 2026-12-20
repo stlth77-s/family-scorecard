@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Game night scores",
+  "short_name": "Game night",
+  "description": "Keep score for family game night and share the live scorecard.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d0351f",
+  "theme_color": "#d0351f",
+  "categories": ["games", "utilities"],
+  "icons": [
+    { "src": "icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

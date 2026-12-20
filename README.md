@@ -42,6 +42,13 @@ The database rules are what control access.
 - The leaderboard counts wins from finished games on the score sheet, matched by player name. Deleting a
   finished game removes its result.
 
+## Installing it as an app
+
+- **Android:** open the site in Chrome and tap **Install app** on the home screen, or use Chrome's menu.
+- **iPhone and iPad:** in Safari, tap Share, then **Add to Home Screen**. Do this before starting a game if
+  that phone will keep score, because the installed app and Safari don't share ownership of a score sheet.
+- The installed app opens without a signal. Updates pushed here arrive the next time it opens online.
+
 ## Files
 
 | File | What it does |
@@ -50,5 +57,7 @@ The database rules are what control access.
 | `sync.js` | Live sharing through Firebase |
 | `config.js` | Your Firebase project's settings |
 | `database.rules.json` | Access rules to paste into Firebase |
-| `icon.png` | Home screen icon |
+| `manifest.webmanifest` | Makes the site installable |
+| `sw.js` | Opens the app offline |
+| `icon*.png` | App icons |
 | `firebase-*.js` | Google's Firebase library, version 10.14.1 |
